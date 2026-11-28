@@ -60,6 +60,11 @@ type UnitKind = Exclude<keyof Dictionary["units"], "area">;
 export interface Format {
   /** "$300,000" / "300 000 $", plus the period suffix for a rental. */
   price(listing: Pick<Listing, "price" | "currency" | "period">): string;
+  /** The same price in the other currency (dram for a dollar price, dollars for a dram price, both for euro and
+   *  rouble), rounded and marked approximate: "≈ 116 000 000 ֏". Null when no rate is known. */
+  priceAlt(listing: Pick<Listing, "currency" | "period" | "priceAmd" | "priceUsd">): string | null;
+  /** The listing page's tiles for the required facts that are known. */
+  details(listing: Pick<Listing, "details">): { label: string; value: string }[];
   /** "145 m²" / "145 քմ" / "145 м²". */
   area(sqm: number): string;
   /** Translated property type for a frozen `property_type` code. */
@@ -186,6 +191,46 @@ export function createFormat(locale: Locale, dict: Dictionary): Format {
     price(listing) {
       const amount = money(listing.price, listing.currency);
       return listing.period ? `${amount}${dict.period[listing.period]}` : amount;
+    },
+
+    priceAlt(listing) {
+      /* A converted figure is rounded so it never pretends to more precision than a daily rate has. */
+      const round = (v: number) => {
+        const step = v >= 1_000_000 ? 10_000 : v >= 10_000 ? 1_000 : v >= 1_000 ? 100 : 10;
+        return Math.round(v / step) * step;
+      };
+      const suffix = listing.period ? dict.period[listing.period] : "";
+      const parts: string[] = [];
+      if (listing.currency !== "AMD" && listing.priceAmd) parts.push(money(round(listing.priceAmd), "AMD"));
+      if (listing.currency !== "USD" && listing.priceUsd) parts.push(money(round(listing.priceUsd), "USD"));
+      if (!parts.length) return null;
+      return fill(dict.details.approx, { amount: parts.join(" · ") }) + suffix;
+    },
+
+    details({ details: d }) {
+      const t = dict.details;
+      const yn = (v: boolean) => (v ? t.yes : t.no);
+      const out: { label: string; value: string }[] = [];
+      if (d.livingArea !== null) out.push({ label: t.livingArea, value: `${number(d.livingArea)} ${dict.units.area}` });
+      if (d.ceiling !== null) out.push({ label: t.ceiling, value: fill(t.meters, { value: number(d.ceiling) }) });
+      if (d.buildingType !== null) out.push({ label: t.buildingType, value: t.building[d.buildingType] });
+      if (d.newBuilding !== null) out.push({ label: t.newBuilding, value: yn(d.newBuilding) });
+      if (d.elevator !== null) out.push({ label: t.elevator, value: yn(d.elevator) });
+      if (d.furnished !== null) out.push({ label: t.furniture, value: d.furnished ? t.furnished : t.unfurnished });
+      if (d.appliances !== null) out.push({ label: t.appliances, value: yn(d.appliances) });
+      if (d.renovated !== null) out.push({ label: t.renovation, value: d.renovated ? t.renovated : t.notRenovated });
+      if (d.openBalconies !== null || d.closedBalconies !== null) {
+        const open = d.openBalconies ?? 0, closed = d.closedBalconies ?? 0;
+        const value = open + closed === 0
+          ? t.none
+          : [closed > 0 ? fill(t.balconyClosed, { count: closed }) : null, open > 0 ? fill(t.balconyOpen, { count: open }) : null]
+              .filter(Boolean).join(", ");
+        out.push({ label: t.balconies, value });
+      }
+      if (d.garage !== null) out.push({ label: t.garage, value: yn(d.garage) });
+      if (d.basement !== null) out.push({ label: t.basement, value: yn(d.basement) });
+      if (d.storage !== null) out.push({ label: t.storage, value: yn(d.storage) });
+      return out;
     },
 
     area: (sqm) => `${number(sqm)} ${dict.units.area}`,

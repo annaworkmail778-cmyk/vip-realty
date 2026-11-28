@@ -84,6 +84,7 @@ export function ContactPanel({
         <div className="hidden lg:block">
           <p className={`label ${t.muted}`}>{dict.contact.price}</p>
           <p className={`price price-lg mt-2 ${t.price}`}>{fmt.price(listing)}</p>
+          {fmt.priceAlt(listing) && <p className={`label mt-2 ${t.muted}`}>{fmt.priceAlt(listing)}</p>}
         </div>
 
         <div className={`lg:mt-7 lg:border-t lg:pt-6 ${t.divider}`}>

@@ -66,6 +66,9 @@ export interface Listing {
   district: string | null;
   price: number;
   currency: CurrencyCode;
+  /** The price converted with the Central Bank of Armenia rate (database view), or null without a rate. */
+  priceAmd: number | null;
+  priceUsd: number | null;
   period: PricePeriod | null;
   priceNegotiable: boolean | null;
   area: number | null;
@@ -76,6 +79,8 @@ export interface Listing {
   /** Display string, e.g. "5 of 9". */
   floor: string | null;
   year: number | null;
+  /** The agency's required listing facts; each is null when the agent did not state it. */
+  details: ListingDetails;
   /** Description paragraphs; empty when there is no description. */
   description: string[];
   /** Human-readable feature labels. */
@@ -92,6 +97,25 @@ export interface Listing {
   /** The agent who brought the listing (public name and numbers only), or null.
    *  The listing page contacts this agent and falls back to the agency. */
   agent: ListingAgent | null;
+}
+
+export type BuildingType = "stone" | "panel" | "monolith" | "brick" | "wood" | "other";
+
+export interface ListingDetails {
+  livingArea: number | null;
+  /** Meters, e.g. 3 or 2.8. */
+  ceiling: number | null;
+  buildingType: BuildingType | null;
+  newBuilding: boolean | null;
+  elevator: boolean | null;
+  furnished: boolean | null;
+  appliances: boolean | null;
+  renovated: boolean | null;
+  openBalconies: number | null;
+  closedBalconies: number | null;
+  garage: boolean | null;
+  basement: boolean | null;
+  storage: boolean | null;
 }
 
 export interface ListingAgent {

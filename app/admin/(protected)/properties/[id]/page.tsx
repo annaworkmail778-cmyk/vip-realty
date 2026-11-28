@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { DataNotice, ListingStatusPill, PageHeader, ReviewStatusPill } from "@/components/admin/pieces";
 import { ReviewActions } from "@/components/admin/ReviewActions";
 import { ImageArranger } from "@/components/admin/ManagementForms";
-import { BLOCKER_LABELS, MEDIA_REASON_LABELS, WARNING_LABELS, label } from "@/lib/admin/labels";
+import { BLOCKER_LABELS, MEDIA_REASON_LABELS, REQUIRED_FIELD_LABELS, WARNING_LABELS, label } from "@/lib/admin/labels";
 import { adminMediaUrl, getReviewDetail } from "@/lib/admin/properties";
 import { getAdminT } from "@/lib/admin/i18n.server";
 import { code } from "@/lib/admin/i18n";
@@ -110,6 +110,27 @@ export default async function AdminPropertyPage({ params }: { params: Promise<{ 
             )}
           </Section>
 
+          {p.listingStatus === "draft" && (
+            <Section title={t("Required facts")}>
+              {p.missingFields.length === 0 ? (
+                <p className="text-[0.9rem] text-champagne">{t("All required facts are known.")}</p>
+              ) : (
+                <>
+                  <p className="text-[0.9rem] text-ivory/70">
+                    {p.infoRequest?.status === "open"
+                      ? t("The agent was asked in Telegram on {date}. The listing is published automatically once the answer completes it.",
+                          { date: dateTime(p.infoRequest.requestedAt) })
+                      : t("These facts are missing. Fill them in with “Edit details”, or publish anyway.")}
+                    {p.infoRequest && p.infoRequest.replies > 0 ? " " + t("Answers so far: {n}.", { n: p.infoRequest.replies }) : ""}
+                  </p>
+                  <ul className="mt-3 grid gap-1.5 text-[0.9rem] text-ivory/85 sm:grid-cols-2">
+                    {p.missingFields.map((m) => <li key={m}>• {t(label(REQUIRED_FIELD_LABELS, m))}</li>)}
+                  </ul>
+                </>
+              )}
+            </Section>
+          )}
+
           <Section title={t("Listing")}>
             <Rows rows={[
               [t("Intent"), show(p.intent && code(t, p.intent))],
@@ -123,6 +144,18 @@ export default async function AdminPropertyPage({ params }: { params: Promise<{ 
               [t("Rooms · bedrooms · bathrooms"), show([p.rooms, p.bedrooms, p.bathrooms].map((x) => x ?? "—").join(" · "))],
               [t("Floor"), show(p.floor !== null ? (p.totalFloors !== null ? t("{floor} of {total}", { floor: p.floor, total: p.totalFloors }) : p.floor) : null)],
               [t("Year built"), show(p.yearBuilt)],
+              [t("Living area"), show(p.facts.livingAreaSqm !== null ? `${p.facts.livingAreaSqm} m²` : null)],
+              [t("Ceiling height"), show(p.facts.ceilingHeightM !== null ? `${p.facts.ceilingHeightM} m` : null)],
+              [t("Stone / panel / monolith"), show(p.facts.buildingType && code(t, "building_" + p.facts.buildingType))],
+              [t("New building"), show(yesNo(p.facts.isNewBuilding))],
+              [t("Elevator"), show(yesNo(p.facts.hasElevator))],
+              [t("Furniture"), show(yesNo(p.facts.isFurnished))],
+              [t("Appliances"), show(yesNo(p.facts.hasAppliances))],
+              [t("Renovated"), show(yesNo(p.facts.isRenovated))],
+              [t("Balconies (closed / open)"), show(p.facts.closedBalconies === null && p.facts.openBalconies === null ? null
+                : `${p.facts.closedBalconies ?? 0} / ${p.facts.openBalconies ?? 0}`)],
+              [t("Garage / basement / storage room"), show([p.facts.hasGarage, p.facts.hasBasement, p.facts.hasStorageRoom].every((x) => x === null) ? null
+                : [p.facts.hasGarage, p.facts.hasBasement, p.facts.hasStorageRoom].map((x) => yesNo(x) ?? "—").join(" · "))],
               [t("Features"), show(p.features.length ? p.features.map((f) => code(t, f)).join(", ") : null)],
             ]} />
             <p className="mt-5 whitespace-pre-line text-[0.9rem] leading-relaxed text-ivory/75">

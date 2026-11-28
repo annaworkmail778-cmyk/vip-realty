@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DataNotice, PageHeader } from "@/components/admin/pieces";
-import { AgentForm, GroupIdentityPanel } from "@/components/admin/ManagementForms";
+import { AgentForm, GroupIdentityPanel, TelegramLinkPanel } from "@/components/admin/ManagementForms";
 import { getAgent, listAgencies, listUnlinkedSenders } from "@/lib/admin/management";
 import { getAdminT } from "@/lib/admin/i18n.server";
 
@@ -28,6 +28,7 @@ export default async function EditAgentPage({ params }: { params: Promise<{ id: 
       ) : (
         <div className="mt-8 space-y-10">
           <GroupIdentityPanel agent={agent.data} senders={senders.ok ? senders.data : []} />
+          <TelegramLinkPanel agent={agent.data} />
           <AgentForm agent={agent.data} agencies={agencies.data} />
         </div>
       )}

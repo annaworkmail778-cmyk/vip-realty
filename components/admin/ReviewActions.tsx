@@ -136,6 +136,22 @@ export function ReviewActions({ id, version, listingStatus, reviewStatus, intent
               confirm={t("Mark as rented? It leaves the public listings.")} />
           )}
           {listingStatus === "published" && (
+            <StatusButton action={setStatus} hidden={hidden} target="paused" label={t("Pause (hide from website)")}
+              confirm={t("Pause this listing? It leaves the website but stays in the database and can be resumed.")} />
+          )}
+          {listingStatus === "paused" && (
+            <StatusButton action={setStatus} hidden={hidden} target="published" label={t("Resume on website")}
+              confirm={t("Show this listing on the website again?")} />
+          )}
+          {listingStatus === "paused" && intent === "buy" && (
+            <StatusButton action={setStatus} hidden={hidden} target="sold" label={t("Mark sold")}
+              confirm={t("Mark as sold? It leaves the public listings.")} />
+          )}
+          {listingStatus === "paused" && intent === "rent" && (
+            <StatusButton action={setStatus} hidden={hidden} target="rented" label={t("Mark rented")}
+              confirm={t("Mark as rented? It leaves the public listings.")} />
+          )}
+          {listingStatus === "published" && (
             <StatusButton action={setStatus} hidden={hidden} target="draft" label={t("Unpublish")}
               confirm={t("Unpublish? It leaves the public listings and returns to draft.")} />
           )}

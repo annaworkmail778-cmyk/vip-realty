@@ -6,6 +6,7 @@ import {
   arrangeImagesAction, createAgentAction, dismissSenderAction, linkIdentityAction, unlinkIdentityAction, saveAgencyAction, saveAgentAction, updateListingAction,
 } from "@/lib/admin/management-actions";
 import type { AgencyRow, AgentRow, UnlinkedSender } from "@/lib/admin/management";
+import type { ListingFacts } from "@/lib/admin/properties";
 import { useAdminT } from "@/components/admin/AdminI18n";
 import { code } from "@/lib/admin/i18n";
 
@@ -189,6 +190,41 @@ export function NewAgentForm({ agencies, senders }: { agencies: AgencyRow[]; sen
   );
 }
 
+/** The agent's Telegram: missing listing facts are asked there. The personal link is sent to the agent once. */
+export function TelegramLinkPanel({ agent }: { agent: AgentRow }) {
+  const { t } = useAdminT();
+  const [copied, setCopied] = useState(false);
+  const url = agent.telegram.linkUrl;
+  return (
+    <section className="max-w-2xl space-y-4 border border-ivory/12 p-5">
+      <h2 className="label text-ivory/40">{t("Their Telegram (for missing listing facts)")}</h2>
+      {agent.telegram.linked ? (
+        <p className="text-[0.9rem] text-champagne">
+          ✓ {t("Linked")}{agent.telegram.username ? ` · @${agent.telegram.username}` : ""}
+        </p>
+      ) : (
+        <p className="text-[0.9rem] text-ivory/70">
+          ✗ {t("Not linked yet — until then, questions about missing facts go to the admin chat.")}
+        </p>
+      )}
+      {url && (
+        <>
+          <p className="text-[0.85rem] text-ivory/55">
+            {t("Send this personal link to the agent (WhatsApp or SMS). They open it and press Start — that's all.")}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <code className="break-all border border-ivory/15 bg-ink px-3 py-2 text-[0.8rem] text-ivory/85">{url}</code>
+            <button type="button" className="label border border-ivory/25 px-4 py-2.5 hover:border-champagne"
+                    onClick={() => { void navigator.clipboard?.writeText(url).then(() => setCopied(true)); }}>
+              {copied ? t("Copied") : t("Copy link")}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** The agent's WhatsApp-group link: shows it with an Unlink button, or lets the admin pick their message. */
 export function GroupIdentityPanel({ agent, senders }: { agent: AgentRow; senders: UnlinkedSender[] }) {
   const [unlinkState, unlink] = useActionState(unlinkIdentityAction, null);
@@ -326,9 +362,21 @@ export interface EditableListing {
   district: string | null;
   address: string | null;
   features: string[];
+  facts: ListingFacts;
   listingStatus: string;
   reviewStatus: string | null;
 }
+
+const YES_NO_FIELDS: { name: string; key: keyof ListingFacts; label: string }[] = [
+  { name: "is_new_building", key: "isNewBuilding", label: "New building" },
+  { name: "has_elevator", key: "hasElevator", label: "Elevator" },
+  { name: "is_furnished", key: "isFurnished", label: "Furniture" },
+  { name: "has_appliances", key: "hasAppliances", label: "Appliances" },
+  { name: "is_renovated", key: "isRenovated", label: "Renovated" },
+  { name: "has_garage", key: "hasGarage", label: "Garage" },
+  { name: "has_basement", key: "hasBasement", label: "Basement" },
+  { name: "has_storage_room", key: "hasStorageRoom", label: "Storage room" },
+];
 
 const PROPERTY_TYPES = ["apartment", "penthouse", "house", "villa", "townhouse", "commercial", "office", "retail",
   "warehouse", "land", "garage", "other"];
@@ -392,6 +440,22 @@ export function ListingEditForm({ listing }: { listing: EditableListing }) {
         <Field label={t("Floor")} name="floor" defaultValue={listing.floor} />
         <Field label={t("Total floors")} name="total_floors" defaultValue={listing.totalFloors} />
         <Field label={t("Year built")} name="year_built" defaultValue={listing.yearBuilt} />
+      </section>
+
+      <section className="grid gap-5 sm:grid-cols-3">
+        <h2 className="label text-ivory/40 sm:col-span-3">{t("Required facts")}</h2>
+        <Field label={t("Living area (m²)")} name="living_area_sqm" defaultValue={listing.facts.livingAreaSqm} step="any" />
+        <Field label={t("Ceiling height (m)")} name="ceiling_height_m" defaultValue={listing.facts.ceilingHeightM} step="any" />
+        <Select label={t("Stone / panel / monolith")} name="building_type" defaultValue={listing.facts.buildingType}
+                options={[{ value: "", label: "—" }, ...["stone", "panel", "monolith", "brick", "wood", "other"]
+                  .map((v) => ({ value: v, label: code(t, "building_" + v) }))]} />
+        <Field label={t("Closed balconies")} name="closed_balconies" defaultValue={listing.facts.closedBalconies} />
+        <Field label={t("Open balconies")} name="open_balconies" defaultValue={listing.facts.openBalconies} />
+        {YES_NO_FIELDS.map((f) => (
+          <Select key={f.name} label={t(f.label)} name={f.name}
+                  defaultValue={listing.facts[f.key] === null ? "" : listing.facts[f.key] ? "yes" : "no"}
+                  options={[{ value: "", label: "—" }, { value: "yes", label: t("Yes") }, { value: "no", label: t("No") }]} />
+        ))}
       </section>
 
       <section className="space-y-5">

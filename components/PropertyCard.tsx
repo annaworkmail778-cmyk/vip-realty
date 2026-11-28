@@ -73,6 +73,7 @@ export function PropertyCard({
 
         <div className="flex flex-1 flex-col p-5 sm:p-6">
           <p className="price text-ink">{fmt.price(listing)}</p>
+          {fmt.priceAlt(listing) && <p className="label mt-1 text-espresso/55">{fmt.priceAlt(listing)}</p>}
 
           <h3 className="display-xs mt-3 line-clamp-2 text-ink">{title}</h3>
 

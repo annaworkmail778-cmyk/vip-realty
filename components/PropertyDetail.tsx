@@ -50,6 +50,8 @@ export async function PropertyDetail({
     // The mapper writes the floor as "5 of 9"; the formatter re-words that pair.
     ...(listing.floor !== null ? [{ label: dict.property.floor, value: fmt.floor(listing.floor) }] : []),
     ...(listing.year !== null ? [{ label: dict.property.built, value: String(listing.year) }] : []),
+    // ceiling, building, furniture, renovation, balconies, garage / basement / storage …
+    ...fmt.details(listing),
   ];
 
   /* An unknown Latin feature code is dropped in a non-English UI (see
@@ -63,6 +65,7 @@ export async function PropertyDetail({
   const cover = listing.media.cover;
   const gallery = listing.media.images;
   const price = fmt.price(listing);
+  const priceAlt = fmt.priceAlt(listing);
   const isRent = listing.intent === "rent";
 
   return (
@@ -116,7 +119,10 @@ export async function PropertyDetail({
 
             <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
               <p className="label text-cocoa">{fmt.districtFirstLine(listing)}</p>
-              <p className="price price-lg text-ink">{price}</p>
+              <div className="text-right">
+                <p className="price price-lg text-ink">{price}</p>
+                {priceAlt && <p className="label mt-2 text-espresso/60">{priceAlt}</p>}
+              </div>
             </div>
           </header>
         </div>

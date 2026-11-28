@@ -19,6 +19,7 @@ export const BLOCKER_LABELS: Record<string, string> = {
   extraction_not_valid: "Extraction is not valid",
   unresolved_conflict: "Extraction has an unresolved conflict",
   media_processing: "Photos are still being processed",
+  paused: "Paused — resume it first",
   database_guard: "Rejected by a database rule",
 };
 
@@ -49,3 +50,29 @@ export const MEDIA_REASON_LABELS: Record<string, string> = {
 
 export const label = (map: Record<string, string>, code: string | null | undefined) =>
   code ? map[code] ?? code.replaceAll("_", " ") : "—";
+
+/** Required listing facts (listing_missing_fields keys) — English text, translated through the admin strings. */
+export const REQUIRED_FIELD_LABELS: Record<string, string> = {
+  intent: "Sale / rent",
+  property_type: "Property type",
+  price: "Price",
+  currency: "Currency",
+  price_period: "Rent period",
+  city: "City",
+  district: "District (community)",
+  area_sqm: "Total area",
+  living_area_sqm: "Living area",
+  land_area_sqm: "Land area",
+  rooms: "Rooms",
+  floor: "Floor",
+  total_floors: "Floors in the building",
+  ceiling_height_m: "Ceiling height",
+  is_new_building: "New building or not",
+  building_type: "Stone / panel / monolith",
+  has_elevator: "Elevator",
+  is_furnished: "Furniture",
+  has_appliances: "Appliances",
+  is_renovated: "Renovated or not",
+  balconies: "Balconies (closed / open)",
+  garage_basement_storage: "Garage / basement / storage room",
+};

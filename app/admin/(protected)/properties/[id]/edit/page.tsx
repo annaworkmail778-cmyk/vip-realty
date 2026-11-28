@@ -73,6 +73,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
             district: p.district,
             address: p.address,
             features: p.features,
+            facts: p.facts,
             listingStatus: p.listingStatus,
             reviewStatus: p.reviewStatus,
           }}

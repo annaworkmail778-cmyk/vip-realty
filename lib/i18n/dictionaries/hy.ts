@@ -139,6 +139,34 @@ export const hy = {
     view: "Դիտել գույքը",
   },
 
+  /** Required listing facts (VIP Realty's list), shown on the listing page when known. */
+  details: {
+    livingArea: "Բնակելի մակերես",
+    ceiling: "Առաստաղ",
+    meters: "{value} մ",
+    buildingType: "Շինություն",
+    building: { stone: "Քարե", panel: "Պանելային", monolith: "Մոնոլիտ", brick: "Աղյուսե", wood: "Փայտե", other: "Այլ" },
+    newBuilding: "Նորակառույց",
+    elevator: "Վերելակ",
+    furniture: "Կահույք",
+    furnished: "Կահույքով",
+    unfurnished: "Առանց կահույքի",
+    appliances: "Տեխնիկա",
+    renovation: "Վերանորոգում",
+    renovated: "Վերանորոգված",
+    notRenovated: "Առանց վերանորոգման",
+    balconies: "Պատշգամբ",
+    balconyOpen: "{count} բաց",
+    balconyClosed: "{count} փակ",
+    garage: "Ավտոտնակ",
+    basement: "Նկուղ",
+    storage: "Խորդանոց",
+    yes: "Այո",
+    no: "Ոչ",
+    none: "Չկա",
+    approx: "≈ {amount}",
+  },
+
   /** Database `property_type` codes. Frozen keys, translated display only. */
   propertyTypes: {
     apartment: "Բնակարան",

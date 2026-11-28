@@ -46,7 +46,14 @@ export interface AgentRow {
   updatedAt: string;
   /** The WhatsApp group sender linked to this agent (Evolution LID), if any. */
   groupIdentity: { id: string; linkedAt: string; profileName: string | null } | null;
+  /** Telegram: where missing-information requests reach the agent. */
+  telegram: { linked: boolean; username: string | null; linkedAt: string | null; linkUrl: string | null };
 }
+
+/** The bot's deep link: opening it and pressing Start links the agent's Telegram (telegram_link_agent). */
+export const TELEGRAM_BOT = "VipRealtyWebBot";
+const telegramLink = (code: unknown) =>
+  typeof code === "string" && /^[a-z0-9]{12,40}$/.test(code) ? `https://t.me/${TELEGRAM_BOT}?start=${code}` : null;
 
 export interface UnlinkedSender {
   messageId: string;
@@ -139,7 +146,8 @@ export async function listAgents(): Promise<AdminResult<AgentRow[]>> {
   if (!db) return { ok: false, reason: "unconfigured" };
   const { data, error } = await db.from("admin_agents")
     .select("id, agency_id, agency_name, agency_active, name, is_active, whatsapp_user_id, whatsapp_phone, phone, " +
-      "email, listing_count, published_count, last_message_at, has_history, updated_at")
+      "email, listing_count, published_count, last_message_at, has_history, updated_at, telegram_linked, telegram_username, " +
+      "telegram_linked_at, telegram_link_code")
     .order("name").limit(1000);
   if (error) {
     logFailure("agents", error);
@@ -165,6 +173,12 @@ export async function listAgents(): Promise<AdminResult<AgentRow[]>> {
       hasHistory: bool(g.has_history),
       updatedAt: String(g.updated_at),
       groupIdentity: identities.get(String(g.id)) ?? null,
+      telegram: {
+        linked: g.telegram_linked === true,
+        username: str(g.telegram_username),
+        linkedAt: str(g.telegram_linked_at),
+        linkUrl: telegramLink(g.telegram_link_code),
+      },
     })),
   };
 }

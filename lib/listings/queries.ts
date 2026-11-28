@@ -154,12 +154,14 @@ export async function searchListings(search: ListingSearch): Promise<QueryResult
     }
   }
 
-  // Price bands are US-dollar purchase prices. As before, they do not apply to
-  // rentals: a banded search excludes rentals unless the search is for rent.
+  // Price bands are US-dollar purchase prices: every listing is compared by its
+  // dollar value (price_usd, converted at the Central Bank rate in the view), so
+  // a listing priced in dram matches too. They do not apply to rentals: a banded
+  // search excludes rentals unless the search is for rent.
   if (search.price !== "any" && search.intent !== "rent") {
     const band = PRICE_BANDS.find((b) => b.id === search.price)!;
-    query = query.is("price_period", null).eq("currency", "USD").gte("price", band.min);
-    if (Number.isFinite(band.max)) query = query.lte("price", band.max);
+    query = query.is("price_period", null).gte("price_usd", band.min);
+    if (Number.isFinite(band.max)) query = query.lte("price_usd", band.max);
   }
 
   // Rooms is what listings record. A listing that only states bedrooms still

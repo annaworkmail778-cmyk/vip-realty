@@ -14,15 +14,105 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
    image route, never through public draft URLs.
 ---------------------------------------------------------------------------- */
 
-export const LISTING_STATUSES = ["draft", "published", "sold", "rented", "archived"] as const;
+export const LISTING_STATUSES = ["draft", "published", "paused", "sold", "rented", "archived"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
-/** Review queue tabs. Draft sub-states are review states; the rest are listing states. */
-export const QUEUE_FILTERS = ["review", "approved", "rejected", "published", "sold", "rented", "archived", "all"] as const;
+/** Review queue tabs. Draft sub-states are review states ("waiting" = the agent was asked for missing facts);
+ *  the rest are listing states. */
+export const QUEUE_FILTERS = ["review", "waiting", "approved", "rejected", "published", "paused", "sold", "rented", "archived", "all"] as const;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number];
+
+/** The agency's required facts (columns of the same name). */
+export interface ListingFacts {
+  livingAreaSqm: number | null;
+  ceilingHeightM: number | null;
+  buildingType: string | null;
+  isNewBuilding: boolean | null;
+  hasElevator: boolean | null;
+  isFurnished: boolean | null;
+  hasAppliances: boolean | null;
+  isRenovated: boolean | null;
+  openBalconies: number | null;
+  closedBalconies: number | null;
+  hasGarage: boolean | null;
+  hasBasement: boolean | null;
+  hasStorageRoom: boolean | null;
+}
+
+export const BUILDING_TYPES = ["stone", "panel", "monolith", "brick", "wood", "other"] as const;
+
+/** Search filters for the listing table (all optional, from the URL). */
+export interface ListingFilters {
+  q: string | null;
+  intent: "buy" | "rent" | null;
+  type: string | null;
+  district: string | null;
+  roomsMin: number | null;
+  roomsMax: number | null;
+  priceMin: number | null;
+  priceMax: number | null;
+  areaMin: number | null;
+  areaMax: number | null;
+  floorMin: number | null;
+  floorMax: number | null;
+  building: string | null;
+  /** yes / no filters on the required facts */
+  flags: Partial<Record<FlagFilter, boolean>>;
+}
+
+export const FLAG_FILTERS = ["is_new_building", "is_renovated", "is_furnished", "has_appliances", "has_elevator",
+  "has_balcony", "has_garage", "has_basement", "has_storage_room"] as const;
+export type FlagFilter = (typeof FLAG_FILTERS)[number];
+
+export const ADMIN_PROPERTY_TYPES = ["apartment", "penthouse", "house", "villa", "townhouse", "commercial", "office",
+  "retail", "warehouse", "land", "garage", "other"] as const;
+
+/** Yerevan's districts as the pipeline stores them. */
+export const ADMIN_DISTRICTS = ["Ajapnyak", "Arabkir", "Avan", "Davtashen", "Erebuni", "Kanaker-Zeytun", "Kentron",
+  "Malatia-Sebastia", "Nor Nork", "Nork-Marash", "Nubarashen", "Shengavit"] as const;
+
+type Search = Record<string, string | string[] | undefined>;
+
+export function parseListingFilters(sp: Search): ListingFilters {
+  const one = (k: string) => {
+    const v = sp[k];
+    const s = (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+    return s === "" ? null : s;
+  };
+  const n = (k: string) => {
+    const v = one(k);
+    const x = v === null ? NaN : Number(v.replace(/[\s,]/g, ""));
+    return Number.isFinite(x) && x >= 0 && x < 1e12 ? x : null;
+  };
+  const pick = <T extends string>(k: string, allowed: readonly T[]) => {
+    const v = one(k);
+    return v !== null && (allowed as readonly string[]).includes(v) ? (v as T) : null;
+  };
+  const flags: ListingFilters["flags"] = {};
+  for (const f of FLAG_FILTERS) {
+    const v = one(f);
+    if (v === "yes") flags[f] = true;
+    else if (v === "no") flags[f] = false;
+  }
+  return {
+    q: one("q")?.slice(0, 80).replace(/[%,()*]/g, " ") ?? null,
+    intent: pick("intent", ["buy", "rent"] as const),
+    type: pick("type", ADMIN_PROPERTY_TYPES),
+    district: pick("district", ADMIN_DISTRICTS),
+    roomsMin: n("rooms_min"), roomsMax: n("rooms_max"),
+    priceMin: n("price_min"), priceMax: n("price_max"),
+    areaMin: n("area_min"), areaMax: n("area_max"),
+    floorMin: n("floor_min"), floorMax: n("floor_max"),
+    building: pick("building", BUILDING_TYPES),
+    flags,
+  };
+}
+
+export const hasActiveFilters = (f: ListingFilters) =>
+  Object.entries(f).some(([k, v]) => (k === "flags" ? Object.keys(v as object).length > 0 : v !== null));
 
 export type AdminResult<T> =
   | { ok: true; data: T }
@@ -61,6 +151,13 @@ export interface AdminQueueRow {
   agencyName: string | null;
   agentName: string | null;
   agentActive: boolean | null;
+  floor: number | null;
+  totalFloors: number | null;
+  priceUsd: number | null;
+  facts: ListingFacts;
+  /** Required facts still unknown (drafts only). */
+  missingFields: string[];
+  infoRequest: { status: string; target: string | null; requestedAt: string | null; replies: number } | null;
   sessionId: string | null;
   sessionStatus: string | null;
   extractionStatus: string | null;
@@ -182,6 +279,7 @@ const num = (v: unknown) => {
 const int = (v: unknown) => num(v) ?? 0;
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[]) =>
   typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : null;
+const bool = (v: unknown) => (typeof v === "boolean" ? v : null);
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const numbers = (v: unknown) => (Array.isArray(v) ? v.map(num).filter((x): x is number => x !== null) : []);
 
@@ -227,6 +325,29 @@ function mapQueueRow(row: Row): AdminQueueRow {
     agencyName: str(row.agency_name),
     agentName: str(row.agent_name),
     agentActive: typeof row.agent_active === "boolean" ? row.agent_active : null,
+    floor: num(row.floor),
+    totalFloors: num(row.total_floors),
+    priceUsd: num(row.price_usd),
+    facts: {
+      livingAreaSqm: num(row.living_area_sqm),
+      ceilingHeightM: num(row.ceiling_height_m),
+      buildingType: str(row.building_type),
+      isNewBuilding: bool(row.is_new_building),
+      hasElevator: bool(row.has_elevator),
+      isFurnished: bool(row.is_furnished),
+      hasAppliances: bool(row.has_appliances),
+      isRenovated: bool(row.is_renovated),
+      openBalconies: num(row.open_balconies),
+      closedBalconies: num(row.closed_balconies),
+      hasGarage: bool(row.has_garage),
+      hasBasement: bool(row.has_basement),
+      hasStorageRoom: bool(row.has_storage_room),
+    },
+    missingFields: strings(row.missing_fields),
+    infoRequest: str(row.info_request_status)
+      ? { status: String(row.info_request_status), target: str(row.info_request_target), requestedAt: str(row.info_requested_at),
+          replies: int(row.info_reply_count) }
+      : null,
     sessionId: str(row.created_from_session_id),
     sessionStatus: str(row.session_status),
     extractionStatus: str(row.extraction_status),
@@ -252,17 +373,38 @@ const QUEUE_COLUMNS =
   "id, slug, title, listing_status, review_status, review_note, state_version, intent, property_type, price, currency, " +
   "price_period, city, district, rooms, bedrooms, area_sqm, source, created_at, updated_at, published_at, agency_name, " +
   "agent_name, agent_active, created_from_session_id, session_status, extraction_status, conflict_count, issue_count, " +
-  "image_count, media_counts, publication";
+  "image_count, media_counts, publication, floor, total_floors, price_usd, living_area_sqm, ceiling_height_m, building_type, " +
+  "is_new_building, has_elevator, is_furnished, has_appliances, is_renovated, open_balconies, closed_balconies, has_garage, " +
+  "has_basement, has_storage_room, missing_fields, info_request_status, info_request_target, info_requested_at, info_reply_count";
 
-export async function listReviewQueue(filter: QueueFilter): Promise<AdminResult<AdminQueueRow[]>> {
+export async function listReviewQueue(filter: QueueFilter, f?: ListingFilters): Promise<AdminResult<AdminQueueRow[]>> {
   const db = supabaseAdmin();
   if (!db) return { ok: false, reason: "unconfigured" };
 
   let query = db.from("admin_property_review").select(QUEUE_COLUMNS);
-  if (filter === "review") query = query.eq("listing_status", "draft").or("review_status.is.null,review_status.eq.pending");
+  if (filter === "review") {
+    query = query.eq("listing_status", "draft").eq("awaiting_agent", false).or("review_status.is.null,review_status.eq.pending");
+  } else if (filter === "waiting") query = query.eq("awaiting_agent", true);
   else if (filter === "approved") query = query.eq("listing_status", "draft").eq("review_status", "approved");
   else if (filter === "rejected") query = query.eq("listing_status", "draft").eq("review_status", "rejected");
   else if (filter !== "all") query = query.eq("listing_status", filter);
+
+  if (f) {
+    if (f.q) query = query.or(`title.ilike.*${f.q}*,slug.ilike.*${f.q}*,agent_name.ilike.*${f.q}*`);
+    if (f.intent) query = query.eq("intent", f.intent);
+    if (f.type) query = query.eq("property_type", f.type);
+    if (f.district) query = query.ilike("district", f.district);
+    if (f.roomsMin !== null) query = query.gte("rooms", f.roomsMin);
+    if (f.roomsMax !== null) query = query.lte("rooms", f.roomsMax);
+    if (f.priceMin !== null) query = query.gte("price_usd", f.priceMin);
+    if (f.priceMax !== null) query = query.lte("price_usd", f.priceMax);
+    if (f.areaMin !== null) query = query.gte("area_sqm", f.areaMin);
+    if (f.areaMax !== null) query = query.lte("area_sqm", f.areaMax);
+    if (f.floorMin !== null) query = query.gte("floor", f.floorMin);
+    if (f.floorMax !== null) query = query.lte("floor", f.floorMax);
+    if (f.building) query = query.eq("building_type", f.building);
+    for (const [k, v] of Object.entries(f.flags)) query = query.eq(k, v);
+  }
 
   const { data, error } = await query.order("updated_at", { ascending: false }).limit(300);
   if (error) {
@@ -276,18 +418,24 @@ export async function countReviewQueue(): Promise<AdminResult<Record<QueueFilter
   const db = supabaseAdmin();
   if (!db) return { ok: false, reason: "unconfigured" };
 
-  const { data, error } = await db.from("properties").select("listing_status, review_status").limit(10_000);
-  if (error) {
-    logFailure("queue counts", error);
+  const [{ data, error }, open] = await Promise.all([
+    db.from("properties").select("id, listing_status, review_status").limit(10_000),
+    db.from("listing_info_requests").select("property_id").eq("status", "open").limit(10_000),
+  ]);
+  if (error || open.error) {
+    logFailure("queue counts", (error ?? open.error)!);
     return { ok: false, reason: "unavailable" };
   }
+  const waiting = new Set(((open.data ?? []) as Row[]).map((r) => String(r.property_id)));
   const counts: Record<QueueFilter, number> = {
-    review: 0, approved: 0, rejected: 0, published: 0, sold: 0, rented: 0, archived: 0, all: 0,
+    review: 0, waiting: 0, approved: 0, rejected: 0, published: 0, paused: 0, sold: 0, rented: 0, archived: 0, all: 0,
   };
   for (const row of (data ?? []) as Row[]) {
     counts.all += 1;
     const status = oneOf(row.listing_status, LISTING_STATUSES);
-    if (status === "draft") {
+    if (status === "draft" && waiting.has(String(row.id))) {
+      counts.waiting += 1;
+    } else if (status === "draft") {
       const review = oneOf(row.review_status, REVIEW_STATUSES);
       counts[review === "approved" ? "approved" : review === "rejected" ? "rejected" : "review"] += 1;
     } else if (status) {

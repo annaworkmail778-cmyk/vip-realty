@@ -120,7 +120,7 @@ export async function publishAction(_prev: ActionState, fd: FormData): Promise<A
   return { ok: true, message: r.outcome === "already" ? t("Already published.") : t("Published — it is live on the website now.") };
 }
 
-const TARGETS = ["sold", "rented", "archived", "draft"] as const;
+const TARGETS = ["sold", "rented", "archived", "draft", "paused", "published"] as const;
 
 export async function statusAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await context(fd);

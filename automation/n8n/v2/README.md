@@ -6,6 +6,17 @@ health-webhook token, the admin Telegram chat id and the WhatsApp group JID are 
 `__HEALTH_WEBHOOK_TOKEN__`, `__ADMIN_CHAT_ID__` and `__DEMO_GROUP_JID__` — this repository is public). The sections further down describe the original
 v2 rollout and are kept for history — where they differ, the live behaviour below wins.
 
+## 2026-11-28 — required facts, automatic publishing, missing-information loop
+
+Needs migration `20261128100000_required_fields_auto_publish.sql` first.
+
+| File | n8n id | Change |
+| --- | --- | --- |
+| `vip-realty-property-extraction-ai.v2.json` | `6EDc1dVBJsl970Xw` | Prompt `property-extraction-v2` (`automation/prompts/property-extraction-v2.md`): 13 more facts (living area, ceiling height, stone/panel/monolith, new building, elevator, furniture, appliances, renovation, open/closed balconies, garage, basement, storage room). `area_sqm` is the total area. |
+| `vip-realty-listing-processor.v2.json` | `a0VYq5Nxbbd9kSKh` | After the photos: `automation_review_property`. Complete → published by `automation`, admin gets “✅ Ավտոմատ հրապարակվեց” (⏸ pause / 🗑 remove), the agent (if linked) gets the link. Missing facts → the agent is asked in Telegram (DM, or the agency group set with `/vipgroup`; the admin chat while the agent is not linked) and the admin gets a copy with “Publish now / Reject”. Anything else → the old review card. |
+| `vip-realty-telegram-admin-bot.v2.json` | `h4BUWcfKS4ZcuOiK` | Trigger listens to `message` too. Buttons `pub / rej / pau / res / arc`. `/start <code>` links an agent (`telegram_link_agent`, link on the admin agent page). `/vipgroup` (admin, in a group) saves the agency group. A reply to a request (or any message in the agent's private chat) → `listing_info_reply` → the extraction sub-workflow over the original messages + replies → `apply_listing_info_extraction` → published, or “still missing: …”. |
+| `vip-realty-exchange-rates.v2.json` | new | 10:15 and 16:15 Yerevan: CBA rates (`cb.am/latest.json.php`) → `set_currency_rates` (ignores a jump of more than 25 %). The website shows every price in dram and dollars. |
+
 ## Live behaviour (2026-11-15)
 
 | File | n8n id | What it does |

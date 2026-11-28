@@ -10,7 +10,9 @@ import {
   placeId,
 } from "./taxonomy";
 import { districtIdOf } from "./places";
-import type { CurrencyCode, Listing, ListingAgent, ListingImage, ListingIntent, PricePeriod } from "./types";
+import type {
+  BuildingType, CurrencyCode, Listing, ListingAgent, ListingDetails, ListingImage, ListingIntent, PricePeriod,
+} from "./types";
 
 /* ----------------------------------------------------------------------------
    The single boundary between Supabase rows and the website.
@@ -29,6 +31,9 @@ export const LISTING_COLUMNS = [
   "area_sqm", "land_area_sqm", "rooms", "bedrooms", "bathrooms", "floor", "total_floors", "year_built",
   "features", "featured", "published_at", "images",
   "agent_name", "agent_phone", "agent_whatsapp",
+  "living_area_sqm", "ceiling_height_m", "building_type", "is_new_building", "has_elevator", "is_furnished",
+  "has_appliances", "is_renovated", "open_balconies", "closed_balconies", "has_garage", "has_basement",
+  "has_storage_room", "price_amd", "price_usd",
 ].join(", ");
 
 export const PROPERTY_IMAGES_BUCKET = "property-images";
@@ -36,6 +41,7 @@ export const PROPERTY_IMAGES_BUCKET = "property-images";
 const INTENTS: readonly ListingIntent[] = ["buy", "rent"];
 const CURRENCIES: readonly CurrencyCode[] = ["USD", "AMD", "EUR", "RUB"];
 const PERIODS: readonly PricePeriod[] = ["month", "day", "year"];
+const BUILDING_TYPES: readonly BuildingType[] = ["stone", "panel", "monolith", "brick", "wood", "other"];
 const STORAGE_PATH = /^properties\/[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|avif)$/;
 const FEATURE_CODE = /^[a-z0-9_]+$/;
 
@@ -130,6 +136,31 @@ function mapDescription(value: unknown): string[] {
     .filter(Boolean);
 }
 
+const flag = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
+
+const count = (v: unknown): number | null => {
+  const n = integer(v);
+  return n !== null && n >= 0 ? n : null;
+};
+
+function mapDetails(row: Row): ListingDetails {
+  return {
+    livingArea: positive(row.living_area_sqm),
+    ceiling: positive(row.ceiling_height_m),
+    buildingType: oneOf(row.building_type, BUILDING_TYPES),
+    newBuilding: flag(row.is_new_building),
+    elevator: flag(row.has_elevator),
+    furnished: flag(row.is_furnished),
+    appliances: flag(row.has_appliances),
+    renovated: flag(row.is_renovated),
+    openBalconies: count(row.open_balconies),
+    closedBalconies: count(row.closed_balconies),
+    garage: flag(row.has_garage),
+    basement: flag(row.has_basement),
+    storage: flag(row.has_storage_room),
+  };
+}
+
 function mapFloor(floor: number | null, total: number | null): string | null {
   if (floor !== null && total !== null) return `${floor} of ${total}`;
   if (floor !== null) return String(floor);
@@ -172,6 +203,8 @@ export function mapListing(row: unknown): Listing | null {
     district,
     price,
     currency,
+    priceAmd: positive(row.price_amd),
+    priceUsd: positive(row.price_usd),
     period: oneOf(row.price_period, PERIODS),
     priceNegotiable: typeof row.price_negotiable === "boolean" ? row.price_negotiable : null,
     area: positive(row.area_sqm),
@@ -181,6 +214,7 @@ export function mapListing(row: unknown): Listing | null {
     bathrooms: integer(row.bathrooms),
     floor: mapFloor(integer(row.floor), integer(row.total_floors)),
     year: integer(row.year_built),
+    details: mapDetails(row),
     description: mapDescription(row.description),
     features: mapFeatures(row.features),
     featured: row.featured === true,

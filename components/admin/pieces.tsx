@@ -46,6 +46,7 @@ const LISTING_TONE: Record<string, string> = {
   sold: "border-ivory/20 text-ivory/55",
   rented: "border-ivory/20 text-ivory/55",
   archived: "border-ivory/12 text-ivory/35",
+  paused: "border-champagne/30 text-ivory/60",
 };
 
 const REVIEW_TONE: Record<string, string> = {

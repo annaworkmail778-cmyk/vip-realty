@@ -1,0 +1,103 @@
+{
+  "name": "VIP Realty — Exchange rates (daily, CBA)",
+  "nodes": [
+    {
+      "id": "ee08b028-7276-4515-82af-862b0263f58a",
+      "name": "Every day 10:15 and 16:15",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 10,16 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "43c9f217-400f-4879-bc58-eb4ab996cdd2",
+      "name": "CBA rates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "https://cb.am/latest.json.php",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "70024ed1-01a8-4ed8-aebc-17013abda229",
+      "name": "Save rates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/set_currency_rates",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_rates: { USD: $json.USD, EUR: $json.EUR, RUB: $json.RUB }, p_source: 'cba.am' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day 10:15 and 16:15": {
+      "main": [
+        [
+          {
+            "node": "CBA rates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CBA rates": {
+      "main": [
+        [
+          {
+            "node": "Save rates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Yerevan",
+    "errorWorkflow": "Tk8RuahlWBdY2ldD"
+  },
+  "active": false,
+  "id": "VipRatesCba000001"
+}

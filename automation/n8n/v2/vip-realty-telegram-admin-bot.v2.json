@@ -1,15 +1,58 @@
 {
+  "updatedAt": "2026-11-26T11:25:42.000Z",
+  "createdAt": "2026-11-17T21:12:41.138Z",
   "id": "h4BUWcfKS4ZcuOiK",
   "name": "VIP Realty — Telegram admin bot",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "versionId": "debf948c-61b2-4c54-93d1-55e033bf5cff",
+  "activeVersionId": "debf948c-61b2-4c54-93d1-55e033bf5cff",
+  "versionCounter": 1,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-11-17T21:12:41.139Z",
+      "createdAt": "2026-11-17T21:12:41.139Z",
+      "role": "workflow:owner",
+      "workflowId": "h4BUWcfKS4ZcuOiK",
+      "projectId": "5MDuHayyk9FxgjOJ",
+      "project": {
+        "updatedAt": "2026-11-17T21:15:57.110Z",
+        "createdAt": "2026-11-17T21:12:04.533Z",
+        "id": "5MDuHayyk9FxgjOJ",
+        "name": "Khachik Khachik <bugzapofficial@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "8688f188-9b9c-4dd3-9f6e-c389b6dd906d"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  },
   "nodes": [
     {
       "parameters": {
         "updates": [
-          "callback_query"
+          "callback_query",
+          "message"
         ],
         "additionalFields": {}
       },
-      "name": "Telegram — button pressed",
+      "name": "Telegram — update",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -26,52 +69,178 @@
       }
     },
     {
-      "parameters": {
-        "jsCode": "// Only the configured admin chat may act. Button data is \"pub:<uuid>\" or \"rej:<uuid>\".\nconst ADMIN_CHAT_ID = '__ADMIN_CHAT_ID__';\nconst q = $json.callback_query;\nif (!q) return [];\nconst chatId = String(q.message?.chat?.id ?? '');\nconst m = /^(pub|rej):([0-9a-f-]{36})$/.exec(String(q.data || ''));\nreturn [{ json: { query_id: q.id, chat_id: chatId, message_id: q.message?.message_id ?? null,\n  actor: 'telegram:' + String(q.from?.id ?? 'unknown'), allowed: chatId === ADMIN_CHAT_ID && !!m,\n  action: m ? m[1] : null, property_id: m ? m[2] : null } }];"
-      },
-      "name": "Parse action",
+      "id": "4758dfae-8eec-4f42-9cb7-85f1dbe57a3e",
+      "name": "Parse update",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         220,
         0
       ],
-      "id": "f8d1bc62-d53f-4061-b15b-8d2fe973a139"
+      "parameters": {
+        "jsCode": "// Buttons (admin chat only), agent Telegram linking, group setup and replies with missing listing facts.\nconst ADMIN_CHAT_ID = '__ADMIN_CHAT_ID__';\nconst u = $json;\nconst q = u.callback_query;\nif (q) {\n  const chatId = String(q.message?.chat?.id ?? '');\n  const m = /^(pub|rej|pau|res|arc):([0-9a-f-]{36})$/.exec(String(q.data || ''));\n  return [{ json: { kind: chatId === ADMIN_CHAT_ID && m ? 'button' : 'not_allowed', query_id: q.id, chat_id: chatId,\n    message_id: q.message?.message_id ?? null, actor: 'telegram:' + String(q.from?.id ?? 'unknown'),\n    action: m ? m[1] : null, property_id: m ? m[2] : null } }];\n}\nconst msg = u.message;\nif (!msg || typeof msg.text !== 'string' || msg.from?.is_bot) return [];\nconst chatId = String(msg.chat?.id ?? '');\nconst chatType = msg.chat?.type || '';\nconst text = msg.text.trim();\nconst base = { chat_id: chatId, chat_type: chatType, message_id: msg.message_id, from_id: String(msg.from?.id ?? ''),\n  username: msg.from?.username || null, reply_to: msg.reply_to_message?.message_id ?? null,\n  reply_to_bot: !!msg.reply_to_message?.from?.is_bot };\nconst start = /^\\/start(?:@\\w+)?(?:\\s+([a-z0-9]{12,40}))?$/i.exec(text);\nif (start && chatType === 'private') return [{ json: { ...base, kind: start[1] ? 'link' : 'hello', code: (start[1] || '').toLowerCase() } }];\nif (/^\\/vipgroup(@\\w+)?$/i.test(text)) {\n  return [{ json: { ...base, kind: chatType !== 'private' && base.from_id === ADMIN_CHAT_ID ? 'set_group' : 'ignore' } }];\n}\nif (text.startsWith('/')) return [];\n// groups: only replies to the bot's own messages; private chats: every message\nif (chatType !== 'private' && !(base.reply_to && base.reply_to_bot)) return [];\nreturn [{ json: { ...base, kind: 'reply', text: text.slice(0, 2000), sender: chatId === ADMIN_CHAT_ID ? 'admin' : 'agent' } }];"
+      }
     },
     {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "c1",
-              "leftValue": "={{ $json.allowed }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "name": "Allowed?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "id": "cc541551-962b-473b-84ff-3cd097a0448d",
+      "name": "Route update",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
       "position": [
         440,
         0
       ],
-      "id": "e8b217cc-ba04-45c7-8743-a51406831f12"
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b6676fad-db39-4c88-b558-1e49a4326953",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "button",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "button"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "be5ab3bc-f87e-41f8-b08a-e54057f78de2",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "not_allowed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "not_allowed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "85cbc540-c11a-4b4c-8f32-f31f4a1b5dd8",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "link",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "link"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "357e0daf-5ef6-4bce-b576-d80b05afd433",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "hello",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "hello"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dc4896fe-0693-4f9a-9563-e34c4d0469b7",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "set_group",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "set_group"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8be54220-2178-4028-9b1e-2cf5a27dbdd8",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reply"
+            }
+          ]
+        },
+        "options": {}
+      }
     },
     {
       "parameters": {
@@ -85,8 +254,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        660,
-        200
+        700,
+        -100
       ],
       "id": "8d14ce35-7700-4f02-97e5-9d24cabbc95d",
       "credentials": {
@@ -95,7 +264,8 @@
           "name": "VIP Realty Telegram Bot"
         }
       },
-      "webhookId": "8bb78f51-dfa6-427a-a48d-7088e0c9c25e"
+      "webhookId": "8bb78f51-dfa6-427a-a48d-7088e0c9c25e",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -110,54 +280,19 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        660,
-        -40
+        700,
+        -300
       ],
       "id": "1e759f9a-8cd2-4bae-b7e2-e691f47a0039",
       "credentials": {
         "supabaseApi": {
           "id": "vDSxhxan97gJxabq",
-          "name": "VIP Realty Supabase (service role)"
+          "name": "Supabase account"
         }
       },
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "c1",
-              "leftValue": "={{ $('Parse action').item.json.action === 'pub' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "name": "Approve?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        880,
-        -40
-      ],
-      "id": "00a5c14d-f731-45c2-aded-18795dfff454"
     },
     {
       "parameters": {
@@ -170,20 +305,20 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ p_property_id: $json.id, p_decision: 'approve', p_reason: null, p_expected_version: $json.state_version, p_actor: $('Parse action').item.json.actor }) }}"
+        "jsonBody": "={{ JSON.stringify({ p_property_id: $json.id, p_decision: 'approve', p_reason: null, p_expected_version: $json.state_version, p_actor: $('Parse update').item.json.actor }) }}"
       },
       "name": "Approve (review)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1100,
-        -140
+        1140,
+        -460
       ],
       "id": "5f73bd86-54bc-4674-a028-cab157a13182",
       "credentials": {
         "supabaseApi": {
           "id": "vDSxhxan97gJxabq",
-          "name": "VIP Realty Supabase (service role)"
+          "name": "Supabase account"
         }
       },
       "onError": "continueRegularOutput"
@@ -199,20 +334,20 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ p_property_id: $('Load listing state').item.json.id, p_expected_version: $json.state_version ?? $('Load listing state').item.json.state_version, p_actor: $('Parse action').item.json.actor }) }}"
+        "jsonBody": "={{ JSON.stringify({ p_property_id: $('Load listing state').item.json.id, p_expected_version: $json.state_version ?? $('Load listing state').item.json.state_version, p_actor: $('Parse update').item.json.actor }) }}"
       },
       "name": "Publish",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1320,
-        -140
+        1360,
+        -460
       ],
       "id": "4eafc8e4-ff0a-4b2a-9a99-25c2ca037c94",
       "credentials": {
         "supabaseApi": {
           "id": "vDSxhxan97gJxabq",
-          "name": "VIP Realty Supabase (service role)"
+          "name": "Supabase account"
         }
       },
       "onError": "continueRegularOutput"
@@ -228,41 +363,28 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ p_property_id: $json.id, p_decision: 'reject', p_reason: 'Մերժված է Telegram-ով', p_expected_version: $json.state_version, p_actor: $('Parse action').item.json.actor }) }}"
+        "jsonBody": "={{ JSON.stringify({ p_property_id: $json.id, p_decision: 'reject', p_reason: 'Մերժված է Telegram-ով', p_expected_version: $json.state_version, p_actor: $('Parse update').item.json.actor }) }}"
       },
       "name": "Reject",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1100,
-        60
+        1140,
+        -310
       ],
       "id": "ad59da76-07dc-4fef-b40e-6a5409aeccb8",
       "credentials": {
         "supabaseApi": {
           "id": "vDSxhxan97gJxabq",
-          "name": "VIP Realty Supabase (service role)"
+          "name": "Supabase account"
         }
       },
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const __out = [];\nconst __items = $input.all();\nfor (let __k = 0; __k < __items.length; __k++) {\n  const $json = __items[__k].json;\n  const __r = (() => {\n    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n    const SITE = 'https://vip-realty.netlify.app';\n    const p = $('Load listing state').first().json;\n    const r = $json || {};\n    const BLOCKERS = { missing_title: 'վերնագիր', missing_intent: 'վաճառք/վարձ', missing_property_type: 'գույքի տեսակ',\n      missing_city: 'քաղաք', missing_price: 'գին', missing_currency: 'արժույթ', not_approved: 'հաստատված չէ',\n      media_processing: 'նկարները դեռ մշակվում են', extraction_not_valid: 'տվյալների ճանաչումը վավեր չէ',\n      unresolved_conflict: 'հակասական տվյալներ', agent_inactive: 'գործակալը ակտիվ չէ', agency_inactive: 'գործակալությունը ակտիվ չէ',\n      archived: 'արխիվացված է', database_guard: 'բազայի ստուգումը չանցավ' };\n    let text;\n    if (r.outcome === 'published') text = `✅ <b>Հրապարակված է</b>\\n${SITE}/properties/${esc(r.slug || p.slug)}`;\n    else if (r.outcome === 'already' && r.slug) text = `ℹ️ Արդեն հրապարակված է\\n${SITE}/properties/${esc(r.slug)}`;\n    else if (r.outcome === 'rejected' || (r.outcome === 'already' && r.review_status === 'rejected')) text = '❌ <b>Մերժված է</b>։ Կայքում չի երևա։';\n    else if (r.outcome === 'blocked') text = '⛔ <b>Չհաջողվեց հրապարակել</b>։ Լրացրեք՝ ' + esc((r.blockers || []).map((b) => BLOCKERS[b] || b).join(', ')) + '\\n«Խմբագրել» կոճակով ուղղեք և նորից սեղմեք ✅։';\n    else if (r.outcome === 'stale') text = '🔄 Հայտարարությունը հենց նոր փոփոխվել է։ Սեղմեք կոճակը կրկին։';\n    else if (r.outcome === 'invalid_state') text = 'ℹ️ Այս հայտարարությունն այլևս draft չէ (' + esc(r.listing_status || p.listing_status) + ')։';\n    else text = '⚠️ Գործողությունը չկատարվեց (' + esc(r.outcome || r.reason || r.message || 'error') + ')։';\n    return [{ json: { text, toast: text.replace(/<[^>]+>/g, '').split('\\n')[0].slice(0, 190) } }];\n  })();\n  for (const x of (__r || [])) __out.push(x);\n}\nreturn __out;"
-      },
-      "name": "Result message",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1540,
-        -40
-      ],
-      "id": "acdd193b-d761-49de-b651-fd328cf84cf9"
-    },
-    {
-      "parameters": {
         "resource": "callback",
-        "queryId": "={{ $('Parse action').item.json.query_id }}",
+        "queryId": "={{ $('Parse update').item.json.query_id }}",
         "additionalFields": {
           "text": "={{ $json.toast }}"
         }
@@ -271,8 +393,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        -40
+        1780,
+        -300
       ],
       "id": "a619f64f-1559-4456-8222-0e791f6e4417",
       "credentials": {
@@ -281,7 +403,8 @@
           "name": "VIP Realty Telegram Bot"
         }
       },
-      "webhookId": "8cd6860d-9027-4874-b059-ab4c16bc0b93"
+      "webhookId": "8cd6860d-9027-4874-b059-ab4c16bc0b93",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -291,15 +414,32 @@
           "parse_mode": "HTML",
           "appendAttribution": false,
           "disable_web_page_preview": true,
-          "reply_to_message_id": "={{ $('Parse action').item.json.message_id }}"
+          "reply_to_message_id": "={{ $('Parse update').item.json.message_id }}"
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "▶️ Վերսկսել (կայքում ցույց տալ)",
+                    "additionalFields": {
+                      "callback_data": "={{ 'res:' + $('Result message').item.json.property_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       },
-      "name": "Telegram — result",
+      "name": "Telegram — result (resume)",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        -40
+        2200,
+        -380
       ],
       "id": "36b56cf5-10e4-41c8-bc2a-060438eeba08",
       "credentials": {
@@ -311,33 +451,780 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000,
-      "webhookId": "6c066545-f16d-4c3a-b1d8-1afaae051de7"
+      "webhookId": "6c066545-f16d-4c3a-b1d8-1afaae051de7",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f672cf59-2f64-4c81-bbdb-f2e9a746a123",
+      "name": "Result message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        -300
+      ],
+      "parameters": {
+        "jsCode": "const __out = [];\nconst __items = $input.all();\nfor (let __k = 0; __k < __items.length; __k++) {\n  const $json = __items[__k].json;\n  const __r = (() => {\n    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n    const SITE = 'https://vip-realty.netlify.app';\n    const p = $('Load listing state').first().json;\n    const r = $json || {};\n    const BLOCKERS = { missing_title: 'վերնագիր', missing_intent: 'վաճառք/վարձ', missing_property_type: 'գույքի տեսակ',\n      missing_city: 'քաղաք', missing_price: 'գին', missing_currency: 'արժույթ', not_approved: 'հաստատված չէ',\n      media_processing: 'նկարները դեռ մշակվում են', extraction_not_valid: 'տվյալների ճանաչումը վավեր չէ',\n      unresolved_conflict: 'հակասական տվյալներ', agent_inactive: 'գործակալը ակտիվ չէ', agency_inactive: 'գործակալությունը ակտիվ չէ',\n      archived: 'արխիվացված է', paused: 'դադարեցված է', database_guard: 'բազայի ստուգումը չանցավ' };\n    const STATUS = { paused: '⏸ <b>Դադարեցված է</b>։ Կայքում չի երևում, բայց պահված է բազայում։ Վերսկսելու համար՝ ▶️։',\n      published: '▶️ <b>Կրկին կայքում է</b>', archived: '🗑 <b>Հանված է կայքից</b> (արխիվ)։' };\n    let text, toast = 'Պատրաստ է', resume = false;\n    if (r.outcome === 'published') text = `✅ <b>Հրապարակված է</b>\\n${SITE}/properties/${esc(r.slug || p.slug)}`;\n    else if (r.outcome === 'changed') { text = STATUS[r.listing_status] || ('ℹ️ ' + esc(r.listing_status)); resume = r.listing_status === 'paused'; }\n    else if (r.outcome === 'already' && r.slug) text = `ℹ️ Արդեն հրապարակված է\\n${SITE}/properties/${esc(r.slug)}`;\n    else if (r.outcome === 'already' && r.listing_status) text = 'ℹ️ Արդեն ' + esc(r.listing_status) + ' է։';\n    else if (r.outcome === 'rejected' || (r.outcome === 'already' && r.review_status === 'rejected')) text = '❌ <b>Մերժված է</b>։ Կայքում չի երևա։';\n    else if (r.outcome === 'blocked') text = '⛔ <b>Չհաջողվեց հրապարակել</b>։ Լրացրեք՝ ' + esc((r.blockers || []).map((b) => BLOCKERS[b] || b).join(', ')) + '\\n«Լրացնել ադմինում» կոճակով ուղղեք և նորից սեղմեք ✅։';\n    else if (r.outcome === 'stale') text = '🔄 Հայտարարությունը հենց նոր փոփոխվել է։ Սեղմեք կոճակը կրկին։';\n    else if (r.outcome === 'invalid_state' || r.outcome === 'invalid_transition') text = 'ℹ️ Այս գործողությունը հնարավոր չէ (կարգավիճակը՝ ' + esc(r.listing_status || p.listing_status) + ')։';\n    else text = '⚠️ Չհաջողվեց։ Բացեք ադմինը և փորձեք այնտեղից։';\n    if (!r.ok) toast = 'Չհաջողվեց';\n    return [{ json: { text, toast, resume, property_id: p.id } }];\n  })();\n  for (const x of (__r || [])) __out.push(x);\n}\nreturn __out;"
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "__ADMIN_CHAT_ID__",
+        "text": "={{ $('Result message').item.json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "reply_to_message_id": "={{ $('Parse update').item.json.message_id }}"
+        }
+      },
+      "name": "Telegram — result (plain)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        -220
+      ],
+      "id": "5865b5a6-10a9-440f-b06d-75f99438958e",
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "3e9583ec-e3a5-403d-8110-94633e014708",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "597edc6c-065f-4499-949b-30d1e82946b0",
+      "name": "Action?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        920,
+        -300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "415d7991-cd5f-4eb0-aa7b-9e10c9bc27e4",
+                    "leftValue": "={{ $('Parse update').item.json.action }}",
+                    "rightValue": "pub",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pub"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "728dd736-6666-4f97-91ff-dd22dbbee3fe",
+                    "leftValue": "={{ $('Parse update').item.json.action }}",
+                    "rightValue": "rej",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rej"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1ce38efc-b327-42d1-acf9-2e73027212a4",
+                    "leftValue": "={{ $('Parse update').item.json.action }}",
+                    "rightValue": "pau",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pau"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ec7b3cb5-4f05-42e8-acf7-cf2a4c5ff3cc",
+                    "leftValue": "={{ $('Parse update').item.json.action }}",
+                    "rightValue": "res",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "res"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4ce58bcc-1065-4bf7-9a2f-f18ccc6655e9",
+                    "leftValue": "={{ $('Parse update').item.json.action }}",
+                    "rightValue": "arc",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "arc"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3ddc1c2c-f46c-441c-871a-679bd3b68609",
+      "name": "Set listing status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1140,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/admin_set_listing_status",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_property_id: $json.id, p_target: ({ pau: 'paused', res: 'published', arc: 'archived' })[$('Parse update').item.json.action], p_expected_version: $json.state_version, p_actor: $('Parse update').item.json.actor, p_reason: 'Telegram' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "b862e21b-d50b-4b4c-b173-b8b806a169b7",
+      "name": "Offer resume?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        -300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "79a0ee10-70e0-4842-b5b8-bc50ebad1228",
+              "leftValue": "={{ $('Result message').item.json.resume }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "b999d7e3-4bed-487c-af49-3528d122b46e",
+      "name": "Link agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/telegram_link_agent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_code: $json.code, p_chat_id: Number($json.chat_id), p_username: $json.username }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "e3739730-b302-4c27-9053-c50a07a65561",
+      "name": "Telegram — linked",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        120
+      ],
+      "webhookId": "4564f4b2-7f80-4769-8b9e-ded2b6ed25e7",
+      "parameters": {
+        "chatId": "={{ $('Parse update').item.json.chat_id }}",
+        "text": "={{ $json.ok ? '✅ Բարև, ' + ($json.agent_name || '') + '։ Ձեր Telegram-ը կապված է VIP Realty-ին։\\n\\nԵթե WhatsApp-ով ուղարկած հայտարարությունում պարտադիր տվյալներ պակասեն, այստեղ կգրենք, թե ինչ է պետք լրացնել։ Պատասխանեք (Reply) այդ հաղորդագրությանը, և հայտարարությունը ավտոմատ կհրապարակվի։' : '❌ Հղումը սխալ է կամ հնացած։ Խնդրեք ադմինից նոր հղում։' }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "31c4f22b-4155-4dbc-8d9c-40a000b226bc",
+      "name": "Telegram — hello",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        280
+      ],
+      "webhookId": "f84b6097-8af4-4d9f-828b-90cae5a9b084",
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "Բարև։ Սա VIP Realty-ի օգնականն է։ Գործակալների համար՝ բացեք ադմինից ստացած անձնական հղումը, որ կապենք ձեր Telegram-ը։",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4a0ccd1c-f170-4c25-93bc-bd385474099c",
+      "name": "Save agency group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/telegram_set_agency_group",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_chat_id: Number($json.chat_id) }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "ed79f1c5-e20e-4b83-9394-269b0e68ded1",
+      "name": "Telegram — group saved",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        440
+      ],
+      "webhookId": "d4db7aa8-da5e-42ee-9f5f-2d931c1e63fa",
+      "parameters": {
+        "chatId": "={{ $('Parse update').item.json.chat_id }}",
+        "text": "={{ $json.ok ? '✅ Այս խումբն այսուհետ կստանա պակաս տվյալների հարցումները (գործակալը կնշվի անունով)։' : '⚠️ Չհաջողվեց պահել խումբը։' }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "23b150a0-9b65-41ab-863a-a706e1baebcb",
+      "name": "Read reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        640
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/listing_info_reply",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_chat_id: Number($json.chat_id), p_reply_to_message_id: $json.reply_to, p_text: $json.text, p_sender: $json.sender }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "6df28ece-eb2f-4e98-a4df-673a96b97afa",
+      "name": "Request found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        640
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "07b0f4c7-db7f-4a48-88dd-105c0422dc3b",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "5fa9a43d-1128-49da-8fee-48e7dca276b3",
+      "name": "Read with AI",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        560
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "6EDc1dVBJsl970Xw",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/6EDc1dVBJsl970Xw",
+          "cachedResultName": "VIP Realty — DEMO Property Extraction AI"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt_id": "={{ $json.attempt_id }}",
+            "extraction_input": "={{ $json.extraction_input }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt_id",
+              "displayName": "attempt_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "extraction_input",
+              "displayName": "extraction_input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d14e4b4f-bf31-463b-a35c-deb91f6a582e",
+      "name": "Apply reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/apply_listing_info_extraction",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_request_id: $('Read reply').item.json.request_id, p_attempt_id: $('Read reply').item.json.attempt_id, p_provider: $json.provider || 'gemini', p_model: $json.model || 'gemini', p_prompt_version: $json.prompt_version || 'property-extraction-v2', p_raw_output: $json.raw_output || '' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "53abb5bc-1893-448d-8536-68ac8337f6b2",
+      "name": "Reply text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst SITE = 'https://vip-realty.netlify.app';\nconst m = $('Parse update').first().json;\nconst read = $('Read reply').first().json;\nconst r = $json || {};\nconst list = (r.missing_labels || []).map((l) => '• ' + esc(l)).join('\\n');\nlet text, again = false, notifyAdmin = null;\nif (r.outcome === 'published') {\n  text = `✅ <b>Շնորհակալություն, հայտարարությունը կայքում է</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n  if (m.sender !== 'admin') notifyAdmin = `✅ <b>Գործակալը լրացրեց տվյալները, հայտարարությունը ավտոմատ հրապարակվեց</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n} else if (r.outcome === 'still_missing' || r.outcome === 'unreadable' || r.outcome === 'invalid_value') {\n  text = (r.outcome === 'still_missing' && (r.applied || []).length ? '👍 Ստացանք։ ' : r.outcome === 'still_missing' ? '' : '🤔 Չկարողացանք կարդալ պատասխանը։ ')\n       + `<b>Դեռ պակասում է՝</b>\\n${list}\\n\\nՊատասխանեք (Reply) այս հաղորդագրությանը։`;\n  again = true;\n} else if (r.outcome === 'needs_admin') {\n  text = '👍 Ստացանք։ Հայտարարությունը կստուգի ադմինը և կհրապարակի։';\n  notifyAdmin = `ℹ️ Գործակալը լրացրեց տվյալները, բայց ավտոմատ հրապարակումը կանգնեց (${esc((r.blockers || []).join(', '))})։\\n👁 ${SITE}/admin/properties/${esc(read.property_id)}`;\n} else if (r.outcome === 'skipped') {\n  text = 'ℹ️ Այս հայտարարությունն արդեն մշակված է։';\n} else {\n  text = '⚠️ Չհաջողվեց մշակել պատասխանը։ Փորձեք կրկին կամ կապվեք ադմինի հետ։';\n  again = true;\n}\nreturn [{ json: { text, again, notify_admin: notifyAdmin, chat_id: m.chat_id, reply_to: m.message_id, request_id: read.request_id } }];"
+      }
+    },
+    {
+      "id": "1b18dfe2-936e-4221-9648-31505c6cedb2",
+      "name": "AI unavailable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        760
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { text: '⏳ Ծառայությունը հիմա ծանրաբեռնված է։ Ուղարկեք պատասխանը կրկին 1-2 րոպեից։', again: false, notify_admin: null, chat_id: $('Parse update').first().json.chat_id, reply_to: $('Parse update').first().json.message_id } }];"
+      }
+    },
+    {
+      "id": "2f26531b-2492-4e31-82f6-262e65adcb8e",
+      "name": "No open request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        760
+      ],
+      "parameters": {
+        "jsCode": "const m = $('Parse update').first().json;\nreturn m.chat_type === 'private' && m.sender !== 'admin' ? [{ json: { text: 'ℹ️ Հիմա լրացման սպասող հայտարարություն չկա։ Նոր հայտարարությունները ուղարկեք WhatsApp խմբում։', again: false, notify_admin: null, chat_id: m.chat_id, reply_to: m.message_id } }] : [];"
+      }
+    },
+    {
+      "id": "0b41e677-178b-4f33-a1be-02c945043b32",
+      "name": "Telegram — answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        560
+      ],
+      "webhookId": "e4a8633c-1d0d-4d30-a844-a722453a57db",
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "reply_to_message_id": "={{ $json.reply_to }}"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "67db4ab3-47ae-43e1-97cb-641b6cc1a716",
+      "name": "Telegram — short answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        820
+      ],
+      "webhookId": "a519f790-4e75-439c-8663-41a34161be21",
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "reply_to_message_id": "={{ $json.reply_to }}"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "9c1528bc-f5e7-4faf-82da-28b688e395d0",
+      "name": "Ask again?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2020,
+        560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2e19b1a2-5e77-456f-86a3-ccab26520fd3",
+              "leftValue": "={{ $('Reply text').item.json.again === true && !!$('Reply text').item.json.request_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "92b026c1-6f4a-446d-ab14-a67cfcef8682",
+      "name": "Record follow-up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/rpc/listing_info_request_sent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_request_id: $('Reply text').item.json.request_id, p_chat_id: Number((($json.result || $json).chat || {}).id), p_message_id: Number(($json.result || $json).message_id), p_admin_copy: null }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "532993bc-a604-4b04-be50-48f9e2d0d469",
+      "name": "Tell the admin?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2020,
+        760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4e324284-dfd1-4f4c-b814-2ba5c6a00692",
+              "leftValue": "={{ !!$json.notify_admin }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "22fc9b7e-c852-42e3-ba41-1ed87640cb27",
+      "name": "Telegram — admin notice",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        760
+      ],
+      "webhookId": "d296c573-a6ac-4c3d-afb1-8409c40e0054",
+      "parameters": {
+        "chatId": "__ADMIN_CHAT_ID__",
+        "text": "={{ $json.notify_admin }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
-    "Telegram — button pressed": {
+    "Telegram — update": {
       "main": [
         [
           {
-            "node": "Parse action",
+            "node": "Parse update",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Parse action": {
+    "Parse update": {
       "main": [
         [
           {
-            "node": "Allowed?",
+            "node": "Route update",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Allowed?": {
+    "Route update": {
       "main": [
         [
           {
@@ -352,6 +1239,34 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Link agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram — hello",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save agency group",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read reply",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -359,14 +1274,14 @@
       "main": [
         [
           {
-            "node": "Approve?",
+            "node": "Action?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve?": {
+    "Action?": {
       "main": [
         [
           {
@@ -378,6 +1293,27 @@
         [
           {
             "node": "Reject",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set listing status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set listing status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set listing status",
             "type": "main",
             "index": 0
           }
@@ -417,6 +1353,17 @@
         ]
       ]
     },
+    "Set listing status": {
+      "main": [
+        [
+          {
+            "node": "Result message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Result message": {
       "main": [
         [
@@ -432,18 +1379,181 @@
       "main": [
         [
           {
-            "node": "Telegram — result",
+            "node": "Offer resume?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer resume?": {
+      "main": [
+        [
+          {
+            "node": "Telegram — result (resume)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram — result (plain)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram — linked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save agency group": {
+      "main": [
+        [
+          {
+            "node": "Telegram — group saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read reply": {
+      "main": [
+        [
+          {
+            "node": "Request found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request found?": {
+      "main": [
+        [
+          {
+            "node": "Read with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No open request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read with AI": {
+      "main": [
+        [
+          {
+            "node": "Apply reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply reply": {
+      "main": [
+        [
+          {
+            "node": "Reply text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply text": {
+      "main": [
+        [
+          {
+            "node": "Telegram — answer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tell the admin?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI unavailable": {
+      "main": [
+        [
+          {
+            "node": "Telegram — short answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No open request": {
+      "main": [
+        [
+          {
+            "node": "Telegram — short answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram — answer": {
+      "main": [
+        [
+          {
+            "node": "Ask again?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask again?": {
+      "main": [
+        [
+          {
+            "node": "Record follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the admin?": {
+      "main": [
+        [
+          {
+            "node": "Telegram — admin notice",
             "type": "main",
             "index": 0
           }
         ]
       ]
     }
-  },
-  "settings": {
-    "executionOrder": "v1",
-    "availableInMCP": true
-  },
-  "active": false,
-  "pinData": {}
+  }
 }

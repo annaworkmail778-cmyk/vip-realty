@@ -67,7 +67,7 @@ export default async function AgentsPage() {
           <table className="w-full min-w-[52rem] border-collapse text-left">
             <thead>
               <tr className="border-b border-ivory/15">
-                {["Agent", "Phone shown on listings", "WhatsApp group", "Listings (published)", "Last message", ""].map((h) => (
+                {["Agent", "Phone shown on listings", "WhatsApp group", "Telegram", "Listings (published)", "Last message", ""].map((h) => (
                   <th key={h} className="label py-2 pr-3 font-normal text-ivory/35">{h && t(h)}</th>
                 ))}
               </tr>
@@ -83,6 +83,11 @@ export default async function AgentsPage() {
                   <td className="py-3 pr-3 label">
                     {a.groupIdentity
                       ? <span className="text-champagne">✓ {a.groupIdentity.profileName ?? t("Linked")}</span>
+                      : <Link href={`/admin/agents/${a.id}`} className="link-underline text-ivory/70">✗ {t("Not linked")}</Link>}
+                  </td>
+                  <td className="py-3 pr-3 label">
+                    {a.telegram.linked
+                      ? <span className="text-champagne">✓ {a.telegram.username ? "@" + a.telegram.username : t("Linked")}</span>
                       : <Link href={`/admin/agents/${a.id}`} className="link-underline text-ivory/70">✗ {t("Not linked")}</Link>}
                   </td>
                   <td className="py-3 pr-3 label text-ivory/60">{a.listingCount} ({a.publishedCount})</td>

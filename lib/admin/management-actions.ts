@@ -49,6 +49,10 @@ const FIELD_LABELS: Record<string, string> = {
   price_period: "Price period", area_sqm: "Area", land_area_sqm: "Land area", rooms: "Rooms", bedrooms: "Bedrooms",
   bathrooms: "Bathrooms", floor: "Floor", total_floors: "Total floors", year_built: "Year built", city: "City",
   district: "District", address: "Address", features: "Features", country: "Country", publication: "Publication rules",
+  living_area_sqm: "Living area", ceiling_height_m: "Ceiling height", building_type: "Stone / panel / monolith",
+  open_balconies: "Open balconies", closed_balconies: "Closed balconies", is_new_building: "New building",
+  has_elevator: "Elevator", is_furnished: "Furniture", has_appliances: "Appliances", is_renovated: "Renovated",
+  has_garage: "Garage", has_basement: "Basement", has_storage_room: "Storage room",
 };
 
 const fieldLabel = (t: AdminT, field?: string) => (field ? t(FIELD_LABELS[field] ?? field) : t("This value"));
@@ -333,9 +337,11 @@ export async function dismissSenderAction(_prev: ActionState, fd: FormData): Pro
 
 /* ------------------------------------------------------------- listing edits */
 const LISTING_TEXT = ["title", "description", "city", "district", "address"] as const;
-const LISTING_CODE = ["intent", "property_type", "currency", "price_period", "country"] as const;
+const LISTING_CODE = ["intent", "property_type", "currency", "price_period", "country", "building_type"] as const;
 const LISTING_NUMBER = ["price", "area_sqm", "land_area_sqm", "rooms", "bedrooms", "bathrooms", "floor",
-  "total_floors", "year_built"] as const;
+  "total_floors", "year_built", "living_area_sqm", "ceiling_height_m", "open_balconies", "closed_balconies"] as const;
+const LISTING_YES_NO = ["is_new_building", "has_elevator", "is_furnished", "has_appliances", "is_renovated",
+  "has_garage", "has_basement", "has_storage_room"] as const;
 
 export async function updateListingAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await context();
@@ -356,6 +362,10 @@ export async function updateListingAction(_prev: ActionState, fd: FormData): Pro
   }
   const negotiable = text(fd, "price_negotiable");
   changes.price_negotiable = negotiable === "" ? null : negotiable === "yes";
+  for (const f of LISTING_YES_NO) {
+    const v = text(fd, f);
+    changes[f] = v === "" ? null : v === "yes";
+  }
   changes.features = text(fd, "features")
     .split(",")
     .map((s) => s.trim().toLowerCase().replace(/\s+/g, "_"))
