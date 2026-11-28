@@ -101,7 +101,12 @@ FIELDS (canonical values)
 - features         array of snake_case codes for features explicitly mentioned, from this vocabulary where
                    possible: balcony, parking, garage, elevator, furnished, unfurnished, renovated, new_building,
                    air_conditioning, heating, gas, fireplace, garden, pool, terrace, basement, storage,
-                   security, view, pets_allowed. Null (status unknown) if none are mentioned.
+                   security, view, pets_allowed, intercom (դոմոֆոն, домофон), dishwasher (աման լվացող
+                   մեքենա, посудомойка), washing_machine (լվացքի մեքենա, стиральная машина), refrigerator
+                   (սառնարան, холодильник), stove (սալօջախ, плита), oven (ջեռոց, духовка), internet,
+                   video_surveillance (տեսահսկում), concierge, playground (խաղահրապարակ, детская площадка),
+                   unoccupied (չբնակեցված, never lived in), yard_view (բակի տեսարան, вид во двор),
+                   park_view (այգու տեսարան, вид на парк), street_view, city_view, ararat_view (Արարատ լեռ). Null (status unknown) if none are mentioned.
 
 Later messages can answer questions about missing facts (e.g. "վերելակ կա, 3 մ առաստաղ"); use them like any other message.
 Media items are only context (e.g. filenames); do not extract facts from media you cannot read.
