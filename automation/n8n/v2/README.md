@@ -6,6 +6,14 @@ health-webhook token, the admin Telegram chat id and the WhatsApp group JID are 
 `__HEALTH_WEBHOOK_TOKEN__`, `__ADMIN_CHAT_ID__` and `__DEMO_GROUP_JID__` — this repository is public). The sections further down describe the original
 v2 rollout and are kept for history — where they differ, the live behaviour below wins.
 
+## 2026-11-28 (evening) — reposts, AI flags, end marker
+
+Needs migration `20261128210000_reposts_flags_end_marker.sql`. Prompt `property-extraction-v3`
+(`automation/prompts/property-extraction-v3.md`) adds `"flags"` (publish restriction, price change, status change,
+unclear). Processor: outcome `repost` → "🔄 Կրկնված հայտարարություն" (price moved to the live listing),
+`needs_decision` → "❓ Ձեր որոշումն է պետք" with ✅ / ❌. Bot: the same two outcomes after an agent's reply. A burst
+closed with "❗❗❗" is processed after 5 s, otherwise after 2 minutes of quiet.
+
 ## 2026-11-28 — required facts, automatic publishing, missing-information loop
 
 Needs migration `20261128100000_required_fields_auto_publish.sql` first.

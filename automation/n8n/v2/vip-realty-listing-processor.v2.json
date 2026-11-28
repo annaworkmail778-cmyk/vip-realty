@@ -1040,7 +1040,7 @@
       "webhookId": "ba0644eb-5afb-444f-8386-07ea034cf8b2"
     },
     {
-      "id": "72a89a1c-5f35-4a5b-b424-91bbc8a43d72",
+      "id": "6edb2707-02ef-4f5f-a575-3e33916437d6",
       "name": "Draft for review",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1053,7 +1053,7 @@
       }
     },
     {
-      "id": "fd32a450-6036-4be4-af9a-22d6cb87ddb6",
+      "id": "f3d7b1e9-73ba-4103-99d3-6a9000b37538",
       "name": "Auto review (publish or ask)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -1081,7 +1081,7 @@
       }
     },
     {
-      "id": "50e13c96-18a9-4c1a-9753-eb533ad459d1",
+      "id": "f09151f2-ca0f-41e7-be0a-5e8c07aaeffa",
       "name": "Plan Telegram messages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1090,11 +1090,11 @@
         260
       ],
       "parameters": {
-        "jsCode": "// One Telegram message (or more) per reviewed draft: published / ask the agent / leave for the admin.\nconst ADMIN_CHAT_ID = '__ADMIN_CHAT_ID__';\n\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst SB = 'https://vqdxqqsvlkddgkzulaxv.supabase.co', SITE = 'https://vip-realty.netlify.app';\nconst deal = (p) => p.intent === 'rent' ? 'Վարձակալություն' : p.intent === 'buy' ? 'Վաճառք' : '—';\nconst price = (p) => p.price ? Number(p.price).toLocaleString('en-US') + ' ' + (p.currency || '') + (p.price_period === 'month' ? ' / ամիս' : p.price_period === 'day' ? ' / օր' : '') : '—';\nconst facts = (p) => [p.rooms ? p.rooms + ' սենյակ' : null, p.area_sqm ? Number(p.area_sqm) + ' քմ' : null,\n  p.floor ? p.floor + (p.total_floors ? '/' + p.total_floors : '') + ' հարկ' : null].filter(Boolean).join(' · ');\nconst place = (p) => [p.district, p.city].filter(Boolean).join(', ') || '—';\nconst cover = (p) => {\n  const imgs = (p.property_images || []).slice().sort((a, b) => (b.is_primary - a.is_primary) || (a.sort_order - b.sort_order));\n  return imgs[0] ? SB + '/storage/v1/object/public/property-images/' + imgs[0].storage_path.split('/').map(encodeURIComponent).join('/') : null;\n};\n\nconst drafts = $('Draft for review').all();\nconst out = [];\n$input.all().forEach((item, i) => {\n  const r = item.json || {};\n  const p = (drafts[i] || {}).json || {};\n  const id = p.id || r.property_id;\n  if (!id) return;\n  const ag = p.agents || {};\n  const agentName = r.agent_name || ag.name || 'գործակալ';\n  const head = `<b>${esc(deal(p))}</b> · ${esc(price(p))}\\n📍 ${esc(place(p))}\\n${esc(facts(p))}`;\n  const links = { admin_url: SITE + '/admin/properties/' + id, edit_url: SITE + '/admin/properties/' + id + '/edit',\n                  site_url: SITE + '/properties/' + (r.slug || p.slug) };\n  if (r.outcome === 'published') {\n    const n = (p.property_images || []).length;\n    const caption = (`✅ <b>Ավտոմատ հրապարակվեց</b> (բոլոր պարտադիր տվյալները կան)\\n\\n${head}\\n📷 ${n} լուսանկար\\n👤 ${esc(agentName)}\\n\\n🌐 ${links.site_url}`).slice(0, 1000);\n    const photo = cover(p);\n    out.push({ json: { kind: photo ? 'published_photo' : 'published_text', property_id: id, caption, photo_url: photo, ...links } });\n    if (r.agent_chat_id) {\n      out.push({ json: { kind: 'published_agent', chat_id: String(r.agent_chat_id), property_id: id,\n        text: `✅ <b>Ձեր հայտարարությունը կայքում է</b>\\n${head}\\n\\n🌐 ${links.site_url}`, ...links } });\n    }\n  } else if (r.outcome === 'needs_info') {\n    const list = (r.missing_labels || []).map((l) => '• ' + esc(l)).join('\\n');\n    const howTo = 'Պատասխանեք (Reply) այս հաղորդագրությանը՝ բաց թողնված տվյալներով, օրինակ՝ «բնակելի 70 քմ, առաստաղ 3 մ, վերելակ կա, կահույքով»։ Ստուգելուց հետո հայտարարությունը ավտոմատ կհրապարակվի։';\n    if (r.target === 'admin') {\n      out.push({ json: { kind: 'ask_admin', property_id: id, request_id: r.request_id, admin_copy: false,\n        text: (`⏳ <b>Պակասում են պարտադիր տվյալներ</b> · 👤 ${esc(agentName)}\\n\\n${head}\\n\\n<b>Պակասում է՝</b>\\n${list}\\n\\nԳործակալը դեռ կապված չէ Telegram-ին (ադմին → Գործակալներ → Telegram հղում)։ ${howTo}`).slice(0, 4000), ...links } });\n    } else {\n      const mention = r.target === 'agent_group'\n        ? (r.agent_chat_id ? `<a href=\"tg://user?id=${r.agent_chat_id}\">${esc(agentName)}</a>` : (r.agent_username ? '@' + esc(r.agent_username) : '<b>' + esc(agentName) + '</b>')) + ', '\n        : '';\n      out.push({ json: { kind: 'ask_agent', chat_id: String(r.chat_id), property_id: id, request_id: r.request_id, admin_copy: false,\n        text: (`📝 ${mention}<b>հայտարարությունը կհրապարակվի, երբ լրացնեք՝</b>\\n${list}\\n\\n${head}\\n\\n${howTo}`).slice(0, 4000), ...links } });\n      out.push({ json: { kind: 'ask_admin', property_id: id, request_id: r.request_id, admin_copy: true,\n        text: (`⏳ <b>Սպասում ենք գործակալի պատասխանին</b> · 👤 ${esc(agentName)}\\n\\n${head}\\n\\n<b>Պակասում է՝</b>\\n${list}\\n\\nԿարող եք Reply անել այստեղ նրա փոխարեն կամ հրապարակել հիմա։`).slice(0, 4000), ...links } });\n    }\n  } else if (r.outcome !== 'skipped') {\n    // needs_admin (photos still processing, a database check) or an unexpected answer: the old review card\n    out.push({ json: { kind: 'review', ...p } });\n  }\n});\nreturn out;"
+        "jsCode": "// One Telegram message (or more) per reviewed draft: published / ask the agent / leave for the admin.\nconst ADMIN_CHAT_ID = '__ADMIN_CHAT_ID__';\n\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst SB = 'https://vqdxqqsvlkddgkzulaxv.supabase.co', SITE = 'https://vip-realty.netlify.app';\nconst deal = (p) => p.intent === 'rent' ? 'Վարձակալություն' : p.intent === 'buy' ? 'Վաճառք' : '—';\nconst price = (p) => p.price ? Number(p.price).toLocaleString('en-US') + ' ' + (p.currency || '') + (p.price_period === 'month' ? ' / ամիս' : p.price_period === 'day' ? ' / օր' : '') : '—';\nconst facts = (p) => [p.rooms ? p.rooms + ' սենյակ' : null, p.area_sqm ? Number(p.area_sqm) + ' քմ' : null,\n  p.floor ? p.floor + (p.total_floors ? '/' + p.total_floors : '') + ' հարկ' : null].filter(Boolean).join(' · ');\nconst place = (p) => [p.district, p.city].filter(Boolean).join(', ') || '—';\nconst cover = (p) => {\n  const imgs = (p.property_images || []).slice().sort((a, b) => (b.is_primary - a.is_primary) || (a.sort_order - b.sort_order));\n  return imgs[0] ? SB + '/storage/v1/object/public/property-images/' + imgs[0].storage_path.split('/').map(encodeURIComponent).join('/') : null;\n};\n\nconst drafts = $('Draft for review').all();\nconst out = [];\n$input.all().forEach((item, i) => {\n  const r = item.json || {};\n  const p = (drafts[i] || {}).json || {};\n  const id = p.id || r.property_id;\n  if (!id) return;\n  const ag = p.agents || {};\n  const agentName = r.agent_name || ag.name || 'գործակալ';\n  const head = `<b>${esc(deal(p))}</b> · ${esc(price(p))}\\n📍 ${esc(place(p))}\\n${esc(facts(p))}`;\n  const links = { admin_url: SITE + '/admin/properties/' + id, edit_url: SITE + '/admin/properties/' + id + '/edit',\n                  site_url: SITE + '/properties/' + (r.slug || p.slug) };\n  if (r.outcome === 'published') {\n    const n = (p.property_images || []).length;\n    const caption = (`✅ <b>Ավտոմատ հրապարակվեց</b> (բոլոր պարտադիր տվյալները կան)\\n\\n${head}\\n📷 ${n} լուսանկար\\n👤 ${esc(agentName)}\\n\\n🌐 ${links.site_url}`).slice(0, 1000);\n    const photo = cover(p);\n    out.push({ json: { kind: photo ? 'published_photo' : 'published_text', property_id: id, caption, photo_url: photo, ...links } });\n    if (r.agent_chat_id) {\n      out.push({ json: { kind: 'published_agent', chat_id: String(r.agent_chat_id), property_id: id,\n        text: `✅ <b>Ձեր հայտարարությունը կայքում է</b>\\n${head}\\n\\n🌐 ${links.site_url}`, ...links } });\n    }\n  } else if (r.outcome === 'needs_info') {\n    const list = (r.missing_labels || []).map((l) => '• ' + esc(l)).join('\\n');\n    const howTo = 'Պատասխանեք (Reply) այս հաղորդագրությանը՝ բաց թողնված տվյալներով, օրինակ՝ «բնակելի 70 քմ, առաստաղ 3 մ, վերելակ կա, կահույքով»։ Ստուգելուց հետո հայտարարությունը ավտոմատ կհրապարակվի։';\n    if (r.target === 'admin') {\n      out.push({ json: { kind: 'ask_admin', property_id: id, request_id: r.request_id, admin_copy: false,\n        text: (`⏳ <b>Պակասում են պարտադիր տվյալներ</b> · 👤 ${esc(agentName)}\\n\\n${head}\\n\\n<b>Պակասում է՝</b>\\n${list}\\n\\nԳործակալը դեռ կապված չէ Telegram-ին (ադմին → Գործակալներ → Telegram հղում)։ ${howTo}`).slice(0, 4000), ...links } });\n    } else {\n      const mention = r.target === 'agent_group'\n        ? (r.agent_chat_id ? `<a href=\"tg://user?id=${r.agent_chat_id}\">${esc(agentName)}</a>` : (r.agent_username ? '@' + esc(r.agent_username) : '<b>' + esc(agentName) + '</b>')) + ', '\n        : '';\n      out.push({ json: { kind: 'ask_agent', chat_id: String(r.chat_id), property_id: id, request_id: r.request_id, admin_copy: false,\n        text: (`📝 ${mention}<b>հայտարարությունը կհրապարակվի, երբ լրացնեք՝</b>\\n${list}\\n\\n${head}\\n\\n${howTo}`).slice(0, 4000), ...links } });\n      out.push({ json: { kind: 'ask_admin', property_id: id, request_id: r.request_id, admin_copy: true,\n        text: (`⏳ <b>Սպասում ենք գործակալի պատասխանին</b> · 👤 ${esc(agentName)}\\n\\n${head}\\n\\n<b>Պակասում է՝</b>\\n${list}\\n\\nԿարող եք Reply անել այստեղ նրա փոխարեն կամ հրապարակել հիմա։`).slice(0, 4000), ...links } });\n    }\n  } else if (r.outcome === 'needs_decision') {\n    const why = (r.flags || []).map((f) => '• ' + esc(f.text)).join('\\n');\n    out.push({ json: { kind: 'ask_admin', property_id: id, request_id: null, admin_copy: false,\n      text: (`❓ <b>Ձեր որոշումն է պետք</b> · 👤 ${esc(agentName)}\\n\\n${head}\\n\\nԳործակալի հաղորդագրության մեջ կա մի բան, որը կանոններում չկա․\\n${why}\\n\\nՀրապարակե՞լ կայքում։ ✅ — այո, ❌ — ոչ (կմնա բազայում)։`).slice(0, 4000), ...links } });\n  } else if (r.outcome === 'repost') {\n    const fmtP = (x) => x && x.price ? Number(x.price).toLocaleString('en-US') + ' ' + (x.currency || '') : '—';\n    const change = r.price_changed ? `Գինը թարմացվեց՝ ${esc(fmtP(r.old_price))} → <b>${esc(fmtP(r.new_price))}</b>` : 'Գինը նույնն է, ոչինչ չփոխվեց';\n    out.push({ json: { kind: 'ask_admin', property_id: id, request_id: null, admin_copy: false,\n      text: (`🔄 <b>Կրկնված հայտարարություն</b> · 👤 ${esc(agentName)}\\n\\nԳործակալը նորից ուղարկեց արդեն կայքում եղած գույքը։ ${change}։\\n🌐 ${SITE}/properties/${esc(r.original_slug)}\\n\\nԵթե սա իրականում ուրիշ գույք է, սեղմեք ✅՝ առանձին հրապարակելու համար։`).slice(0, 4000), ...links } });\n  } else if (r.outcome !== 'skipped') {\n    // needs_admin (photos still processing, a database check) or an unexpected answer: the old review card\n    out.push({ json: { kind: 'review', ...p } });\n  }\n});\nreturn out;"
       }
     },
     {
-      "id": "5df460a4-e70f-4235-bfe8-3f2807f01d00",
+      "id": "737af0d1-84fe-4bbe-96b8-64989ef7003b",
       "name": "Route message",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -1115,7 +1115,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "a33b4961-4611-4708-ac0d-69d5fe8229fe",
+                    "id": "7459dd82-49f9-4f74-a592-d36974fea204",
                     "leftValue": "={{ $json.kind }}",
                     "rightValue": "review",
                     "operator": {
@@ -1139,7 +1139,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "7d263d8f-1297-4f42-a4c9-1c4c9c31d0c5",
+                    "id": "fa451f48-1f79-4c8d-9a73-77394b35ab5d",
                     "leftValue": "={{ $json.kind }}",
                     "rightValue": "published_photo",
                     "operator": {
@@ -1163,7 +1163,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "2c25a750-9164-4a53-aae1-a3e8f6965f5c",
+                    "id": "3c87b421-0f57-45fb-bc01-d3caf62735b2",
                     "leftValue": "={{ $json.kind }}",
                     "rightValue": "published_text",
                     "operator": {
@@ -1187,7 +1187,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "ca888730-07db-4f21-8104-b78517222db6",
+                    "id": "467e7fe5-41eb-44bd-befc-376340e8d9b2",
                     "leftValue": "={{ $json.kind }}",
                     "rightValue": "published_agent",
                     "operator": {
@@ -1211,7 +1211,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "8190a980-30a4-4ac9-b383-54aaad532fc2",
+                    "id": "9687d0a9-73a3-4753-89c8-40b347fd1478",
                     "leftValue": "={{ $json.kind }}",
                     "rightValue": "ask_agent",
                     "operator": {
@@ -1235,7 +1235,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "3804dd90-e74f-4142-81c4-3062738dca87",
+                    "id": "f2e8e129-6873-40e5-bf4d-cbd02f38fd55",
                     "leftValue": "={{ $json.kind }}",
                     "rightValue": "ask_admin",
                     "operator": {
@@ -1255,7 +1255,7 @@
       }
     },
     {
-      "id": "efcc0ef8-ec89-40b8-b0d1-84d6960092e0",
+      "id": "c54242f5-5259-4597-8f25-1dd0e9dbe675",
       "name": "Telegram — published (photo)",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -1263,7 +1263,7 @@
         1440,
         200
       ],
-      "webhookId": "291c9cf5-ecab-4379-b353-7fd0860b6a34",
+      "webhookId": "4e5a26b5-66aa-4168-86c6-1b310de93f9d",
       "parameters": {
         "operation": "sendPhoto",
         "chatId": "__ADMIN_CHAT_ID__",
@@ -1324,7 +1324,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "f12fb2cb-9d8a-4439-9270-1bf8e1f8752a",
+      "id": "c9e74f0f-9590-4d2f-84c7-9cbf58057e5b",
       "name": "Telegram — published (text)",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -1332,7 +1332,7 @@
         1440,
         360
       ],
-      "webhookId": "431114e6-c7f5-4984-a962-21e2100703de",
+      "webhookId": "e6dd0170-9854-4a09-90e2-19ce031cdf07",
       "parameters": {
         "chatId": "__ADMIN_CHAT_ID__",
         "text": "={{ $json.caption }}",
@@ -1392,7 +1392,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "bf0339ea-9a61-4a57-af55-55911d28511f",
+      "id": "e704f866-da5e-41b8-a813-84cd42e3b8ab",
       "name": "Telegram — agent: published",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -1400,7 +1400,7 @@
         1440,
         520
       ],
-      "webhookId": "155747b1-6c96-4305-b89e-94be89296e3a",
+      "webhookId": "d0fa1f66-6881-42d2-9ffc-97ce1d6a8571",
       "parameters": {
         "chatId": "={{ $json.chat_id }}",
         "text": "={{ $json.text }}",
@@ -1419,7 +1419,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "7e5f5b75-6abc-4455-84bb-211fd2caf426",
+      "id": "19fc151e-919d-4c02-b0d4-a72996dbaaa7",
       "name": "Telegram — ask agent",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -1427,7 +1427,7 @@
         1440,
         680
       ],
-      "webhookId": "efcf473c-d9e0-4de2-ad41-1f246c08433f",
+      "webhookId": "41c9ee92-d9c6-496f-bb5c-3b3cb2d826a8",
       "parameters": {
         "chatId": "={{ $json.chat_id }}",
         "text": "={{ $json.text }}",
@@ -1446,7 +1446,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "dbc255c2-487f-45e5-a25c-5aecb050cc3c",
+      "id": "81597a8b-0f0b-4748-9053-c8c760420310",
       "name": "Telegram — ask admin",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -1454,7 +1454,7 @@
         1440,
         840
       ],
-      "webhookId": "b4f15923-8739-4402-bd04-b90fa20d0815",
+      "webhookId": "87b5eb49-98f0-42e3-bc75-f72005321e3b",
       "parameters": {
         "chatId": "__ADMIN_CHAT_ID__",
         "text": "={{ $json.text }}",
@@ -1508,7 +1508,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "0b582cfe-6ebd-4bbf-9bb6-49520a297661",
+      "id": "809fd8d1-fae2-4fae-8bd9-610c9c0416e1",
       "name": "Record request message",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
