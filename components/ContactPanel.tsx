@@ -5,8 +5,9 @@ import type { InquiryListing } from "@/components/inquiry/InquiryDialog";
 import { useSiteProfile } from "@/components/site/SiteProfileProvider";
 import { useDict, useFormat } from "@/components/site/LocaleProvider";
 import { fill } from "@/lib/i18n/fill";
-import { formatPhone, listingContact, telHref, telLink, viberUrl, whatsappUrl } from "@/lib/site/profile";
+import { formatPhone, listingContact, telHref, telLink, whatsappUrl } from "@/lib/site/profile";
 import { PhoneGlyph, ViberGlyph, WhatsAppGlyph } from "@/components/ui/ContactIcons";
+import { ViberLink } from "@/components/ui/ViberLink";
 import type { Listing } from "@/lib/listings/types";
 
 /* ----------------------------------------------------------------------------
@@ -51,7 +52,7 @@ export function ContactPanel({
   });
   const tel = telHref(profile);
   const whatsapp = whatsappUrl(profile, enquiry);
-  const viber = viberUrl(profile);
+  const viber = profile.whatsapp;
   const secondTel = telLink(profile.phoneSecondary);
   const light = tone === "light";
 
@@ -112,10 +113,10 @@ export function ContactPanel({
               </a>
             )}
             {viber && (
-              <a href={viber} className={`${btn} ${outline}`}>
+              <ViberLink digits={viber} className={`${btn} ${outline}`}>
                 <ViberGlyph size={15} />
                 {dict.contact.viber}
-              </a>
+              </ViberLink>
             )}
           </div>
 

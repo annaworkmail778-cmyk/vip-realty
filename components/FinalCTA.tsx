@@ -1,9 +1,10 @@
 import { CtaBackdrop } from "@/components/CtaBackdrop";
 import { ButtonLink } from "@/components/ui/ArrowLink";
 import { PhoneGlyph, ViberGlyph, WhatsAppGlyph } from "@/components/ui/ContactIcons";
+import { ViberLink } from "@/components/ui/ViberLink";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { fill } from "@/lib/i18n/fill";
-import { formatPhone, mapsUrl, telLink, viberUrl, whatsappUrl, type SiteProfile } from "@/lib/site/profile";
+import { formatPhone, mapsUrl, telLink, whatsappUrl, type SiteProfile } from "@/lib/site/profile";
 
 /* ----------------------------------------------------------------------------
    09 — Closing, and the page's #contact anchor. One sentence, then the ways to
@@ -16,7 +17,7 @@ export async function FinalCTA({ profile }: { profile: SiteProfile }) {
   const { dict } = await getDictionary();
   const phones = [profile.phone, profile.phoneSecondary].filter((p): p is string => Boolean(p));
   const whatsapp = whatsappUrl(profile, fill(dict.contact.whatsappGeneral, { brand: profile.brandName }));
-  const viber = viberUrl(profile);
+  const viber = profile.whatsapp;
   const map = mapsUrl(profile);
   const hasDirect = phones.length > 0 || whatsapp !== null;
 
@@ -52,10 +53,10 @@ export async function FinalCTA({ profile }: { profile: SiteProfile }) {
               </a>
             )}
             {viber && (
-              <a href={viber} className={action}>
+              <ViberLink digits={viber} className={action}>
                 <ViberGlyph />
                 {dict.contact.viber}
-              </a>
+              </ViberLink>
             )}
           </div>
         ) : (

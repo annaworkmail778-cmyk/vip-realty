@@ -7,6 +7,7 @@ import { gsap, useGsap, useMediaQuery, useReducedMotion } from "@/lib/motion";
 import { media } from "@/lib/media";
 import { useDict } from "@/components/site/LocaleProvider";
 import { useSiteProfile } from "@/components/site/SiteProfileProvider";
+import { site } from "@/lib/site";
 
 /* ----------------------------------------------------------------------------
    01 — Hero.
@@ -23,10 +24,32 @@ const QUICK = [
   { key: "land", href: "/properties?intent=land" },
 ] as const;
 
+/* Brand marks for the agency's social profiles (lib/site.ts); a profile without a URL is not shown. */
+const SOCIAL_ICONS: Record<string, React.ReactNode> = {
+  Instagram: (
+    <svg viewBox="0 0 24 24" className="h-[1.15rem] w-[1.15rem]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  Facebook: (
+    <svg viewBox="0 0 24 24" className="h-[1.15rem] w-[1.15rem]" fill="currentColor" aria-hidden>
+      <path d="M13.5 21v-7.5h2.6l.4-3.1h-3V8.5c0-.9.3-1.5 1.6-1.5h1.6V4.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H8v3.1h2.5V21h3z" />
+    </svg>
+  ),
+  TikTok: (
+    <svg viewBox="0 0 24 24" className="h-[1.15rem] w-[1.15rem]" fill="currentColor" aria-hidden>
+      <path d="M16.6 3c.3 2.3 1.6 3.8 3.9 4v2.6c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.7-3.1 6-6.4 5.5-2.9-.4-4.9-3-4.6-5.9.3-3 3-5.1 6-4.7v2.8c-1.4-.4-2.9.4-3.2 1.8-.3 1.5.8 2.9 2.3 3 1.6.1 2.8-1.1 2.8-2.7V3h3.1z" />
+    </svg>
+  ),
+};
+
 export function Hero() {
   const { brandName } = useSiteProfile();
   const dict = useDict();
   const root = useRef<HTMLElement>(null);
+  const socials = site.social.flatMap((s) => (s.href ? [{ label: s.label, href: s.href }] : []));
   /* One film per device shape; the server renders the phone poster, the client swaps in what fits. */
   const wide = useMediaQuery("(min-width: 640px)");
   const still = useReducedMotion();
@@ -45,6 +68,7 @@ export function Hero() {
       .fromTo("[data-hero='copy']", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1 }, 1.1)
       .fromTo("[data-hero='cta'] > *", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.1 }, 1.25)
       .fromTo("[data-hero='quick'] > *", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.07 }, 1.45)
+      .fromTo("[data-hero='social'] > *", { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.7, stagger: 0.08 }, 1.55)
       .fromTo("[data-hero='scroll']", { opacity: 0 }, { opacity: 1, duration: 1 }, 1.6);
 
     // Pointer tilt: the picture leans a few degrees toward the cursor (mouse only).
@@ -138,7 +162,8 @@ export function Hero() {
             {dict.hero.copy}
           </p>
 
-          <div className="flex flex-col gap-4 md:items-end">
+          <div className="flex items-end justify-between gap-6 md:contents">
+          <div className="flex flex-col gap-4 md:order-3 md:items-end">
             <div data-hero="cta" className="flex flex-wrap items-center gap-3 sm:gap-4">
               <ButtonLink href="/properties">{dict.hero.explore}</ButtonLink>
               <ButtonLink href="/#contact" variant="outline">{dict.contact.contactUs}</ButtonLink>
@@ -155,6 +180,25 @@ export function Hero() {
                 </Link>
               ))}
             </nav>
+          </div>
+
+          {socials.length > 0 && (
+            <nav data-hero="social" aria-label="Social" className="flex flex-col gap-3 md:order-2 md:mb-1 md:flex-row">
+              {socials.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.label}
+                  title={s.label}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-ivory/25 bg-black/25 text-ivory/85 backdrop-blur-sm transition-colors duration-500 hover:border-champagne hover:text-champagne"
+                >
+                  {SOCIAL_ICONS[s.label] ?? s.label.slice(0, 2)}
+                </a>
+              ))}
+            </nav>
+          )}
           </div>
         </div>
 
