@@ -89,3 +89,4 @@ export function districtIdOf(value: string | null | undefined): DistrictId | nul
 export function cityIdOf(value: string | null | undefined): CityId | null {
   return value ? CITIES.get(normalizePlace(value)) ?? null : null;
 }
+

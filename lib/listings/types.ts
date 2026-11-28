@@ -85,6 +85,8 @@ export interface Listing {
   description: string[];
   /** Human-readable feature labels. */
   features: string[];
+  /** The stored feature codes ("air_conditioning"), same order — for icons and translations. */
+  featureCodes: string[];
   featured: boolean;
   publishedAt: string | null;
   media: {

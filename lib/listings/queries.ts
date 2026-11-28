@@ -234,25 +234,43 @@ export const listRecentListings = (limit: number): Promise<QueryResult<Listing[]
 export const listFeaturedListings = (limit: number): Promise<QueryResult<Listing[]>> =>
   listOrdered("featured listings", { featuredOnly: true, limit });
 
-/** Other published listings with the same intent, most recent first. */
-export async function listRelatedListings(listing: Listing, limit = 3): Promise<QueryResult<Listing[]>> {
+/** The published listings most like this one: same deal first, then the same collection, district, a price
+ *  within ±35 % (compared in dollars) and a similar room count. Newer wins a tie. Never the listing itself.
+ *  When few listings share the deal, the closest others fill the row, so the page never ends empty. */
+export async function listRelatedListings(listing: Listing, limit = 6): Promise<QueryResult<Listing[]>> {
   const client = await db();
   if (!client) return unconfigured;
 
   const { data, error } = await client
     .from(VIEW)
     .select(LISTING_COLUMNS)
-    .eq("intent", listing.transactionIntent)
     .neq("id", listing.id)
     .order("published_at", { ascending: false, nullsFirst: false })
-    .order("slug", { ascending: true })
-    .limit(limit);
+    .limit(150);
 
   if (error) {
     logFailure("related listings", error);
     return unavailable;
   }
-  return { ok: true, data: mapRows("related listings", data) };
+  const base = listing.priceUsd;
+  const score = (o: Listing) => {
+    let s = o.transactionIntent === listing.transactionIntent ? 20 : 0;
+    if (o.category && o.category === listing.category) s += 4;
+    if (o.propertyType === listing.propertyType) s += 1;
+    if (o.district && o.district === listing.district) s += 3;
+    if (base && o.priceUsd && o.transactionIntent === listing.transactionIntent) {
+      const r = o.priceUsd / base;
+      s += r >= 0.65 && r <= 1.35 ? 3 : r >= 0.5 && r <= 1.6 ? 1 : 0;
+    }
+    if (listing.rooms !== null && o.rooms !== null) s += Math.abs(o.rooms - listing.rooms) <= 1 ? 2 : 0;
+    return s;
+  };
+  const ranked = mapRows("related listings", data)
+    .map((o, i) => ({ o, s: score(o), i }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .slice(0, limit)
+    .map((x) => x.o);
+  return { ok: true, data: ranked };
 }
 
 /** Slug and last change of every published listing, for the sitemap. */

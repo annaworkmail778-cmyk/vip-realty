@@ -64,7 +64,7 @@ export interface Format {
    *  rouble), rounded and marked approximate: "≈ 116 000 000 ֏". Null when no rate is known. */
   priceAlt(listing: Pick<Listing, "currency" | "period" | "priceAmd" | "priceUsd">): string | null;
   /** The listing page's tiles for the required facts that are known. */
-  details(listing: Pick<Listing, "details">): { label: string; value: string }[];
+  details(listing: Pick<Listing, "details">): { icon: string; label: string; value: string }[];
   /** "145 m²" / "145 քմ" / "145 м²". */
   area(sqm: number): string;
   /** Translated property type for a frozen `property_type` code. */
@@ -210,26 +210,26 @@ export function createFormat(locale: Locale, dict: Dictionary): Format {
     details({ details: d }) {
       const t = dict.details;
       const yn = (v: boolean) => (v ? t.yes : t.no);
-      const out: { label: string; value: string }[] = [];
-      if (d.livingArea !== null) out.push({ label: t.livingArea, value: `${number(d.livingArea)} ${dict.units.area}` });
-      if (d.ceiling !== null) out.push({ label: t.ceiling, value: fill(t.meters, { value: number(d.ceiling) }) });
-      if (d.buildingType !== null) out.push({ label: t.buildingType, value: t.building[d.buildingType] });
-      if (d.newBuilding !== null) out.push({ label: t.newBuilding, value: yn(d.newBuilding) });
-      if (d.elevator !== null) out.push({ label: t.elevator, value: yn(d.elevator) });
-      if (d.furnished !== null) out.push({ label: t.furniture, value: d.furnished ? t.furnished : t.unfurnished });
-      if (d.appliances !== null) out.push({ label: t.appliances, value: yn(d.appliances) });
-      if (d.renovated !== null) out.push({ label: t.renovation, value: d.renovated ? t.renovated : t.notRenovated });
+      const out: { icon: string; label: string; value: string }[] = [];
+      if (d.livingArea !== null) out.push({ icon: "livingArea", label: t.livingArea, value: `${number(d.livingArea)} ${dict.units.area}` });
+      if (d.ceiling !== null) out.push({ icon: "ceiling", label: t.ceiling, value: fill(t.meters, { value: number(d.ceiling) }) });
+      if (d.buildingType !== null) out.push({ icon: "buildingType", label: t.buildingType, value: t.building[d.buildingType] });
+      if (d.newBuilding !== null) out.push({ icon: "newBuilding", label: t.newBuilding, value: yn(d.newBuilding) });
+      if (d.renovated !== null) out.push({ icon: "renovated", label: t.renovation, value: d.renovated ? t.renovated : t.notRenovated });
+      if (d.furnished !== null) out.push({ icon: "furnished", label: t.furniture, value: d.furnished ? t.furnished : t.unfurnished });
+      if (d.appliances !== null) out.push({ icon: "appliances", label: t.appliances, value: yn(d.appliances) });
+      if (d.elevator !== null) out.push({ icon: "elevator", label: t.elevator, value: yn(d.elevator) });
       if (d.openBalconies !== null || d.closedBalconies !== null) {
         const open = d.openBalconies ?? 0, closed = d.closedBalconies ?? 0;
         const value = open + closed === 0
           ? t.none
           : [closed > 0 ? fill(t.balconyClosed, { count: closed }) : null, open > 0 ? fill(t.balconyOpen, { count: open }) : null]
               .filter(Boolean).join(", ");
-        out.push({ label: t.balconies, value });
+        out.push({ icon: "balconies", label: t.balconies, value });
       }
-      if (d.garage !== null) out.push({ label: t.garage, value: yn(d.garage) });
-      if (d.basement !== null) out.push({ label: t.basement, value: yn(d.basement) });
-      if (d.storage !== null) out.push({ label: t.storage, value: yn(d.storage) });
+      if (d.garage !== null) out.push({ icon: "garage", label: t.garage, value: yn(d.garage) });
+      if (d.basement !== null) out.push({ icon: "basement", label: t.basement, value: yn(d.basement) });
+      if (d.storage !== null) out.push({ icon: "storage", label: t.storage, value: yn(d.storage) });
       return out;
     },
 

@@ -10,6 +10,7 @@ import {
   placeId,
 } from "./taxonomy";
 import { districtIdOf } from "./places";
+import { redactAddress } from "./privacy";
 import type {
   BuildingType, CurrencyCode, Listing, ListingAgent, ListingDetails, ListingImage, ListingIntent, PricePeriod,
 } from "./types";
@@ -128,7 +129,9 @@ function mapFeatures(value: unknown): string[] {
 }
 
 function mapDescription(value: unknown): string[] {
-  const body = text(value);
+  // never the street or house number: only the district and city (lib/listings/privacy.ts)
+  const raw = text(value);
+  const body = raw ? redactAddress(raw) : null;
   if (!body) return [];
   return body
     .split(/\n\s*\n/)
@@ -217,6 +220,9 @@ export function mapListing(row: unknown): Listing | null {
     details: mapDetails(row),
     description: mapDescription(row.description),
     features: mapFeatures(row.features),
+    featureCodes: Array.isArray(row.features)
+      ? [...new Set(row.features.filter((v): v is string => typeof v === "string" && FEATURE_CODE.test(v)))]
+      : [],
     featured: row.featured === true,
     publishedAt: text(row.published_at),
     media: mapImages(row.images),
