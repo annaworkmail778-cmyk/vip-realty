@@ -186,17 +186,7 @@ export async function PropertyDetail({
             {/* Phone: the agent's contact card sits right after the facts, before the long text. */}
             <ContactPanel listing={listing} inquiry={inquiry} tone="light" className="mt-10 lg:hidden" />
 
-            {listing.description.length > 0 && (
-              <section className="mt-12">
-                <div className="max-w-[62ch] space-y-5">
-                  {listing.description.map((para, i) => (
-                    <p key={i} data-reveal="up" className="text-[0.98rem] font-light leading-relaxed text-espresso/85">
-                      {para}
-                    </p>
-                  ))}
-                </div>
-              </section>
-            )}
+            {/* The agent's WhatsApp text is not shown: every fact in it is on the page above, as data. */}
 
             {features.length > 0 && (
               <section className="mt-14">

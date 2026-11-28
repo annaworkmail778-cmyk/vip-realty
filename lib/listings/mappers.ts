@@ -27,7 +27,7 @@ import type {
 
 /** Exactly the columns the website needs. Nothing internal is selected. */
 export const LISTING_COLUMNS = [
-  "id", "slug", "title", "description", "intent", "property_type", "country", "city", "district",
+  "id", "slug", "title", "intent", "property_type", "country", "city", "district",
   "price", "currency", "price_period", "price_negotiable",
   "area_sqm", "land_area_sqm", "rooms", "bedrooms", "bathrooms", "floor", "total_floors", "year_built",
   "features", "featured", "published_at", "images",
@@ -218,7 +218,8 @@ export function mapListing(row: unknown): Listing | null {
     floor: mapFloor(integer(row.floor), integer(row.total_floors)),
     year: integer(row.year_built),
     details: mapDetails(row),
-    description: mapDescription(row.description),
+    // the agent's raw WhatsApp text is never published (house numbers, phone numbers, internal notes)
+    description: [],
     features: mapFeatures(row.features),
     featureCodes: Array.isArray(row.features)
       ? [...new Set(row.features.filter((v): v is string => typeof v === "string" && FEATURE_CODE.test(v)))]
