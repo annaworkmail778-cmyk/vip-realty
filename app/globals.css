@@ -464,3 +464,21 @@ html.motion-on [data-reveal="mask"] { clip-path: inset(0 0 100% 0); }
 /* Card glare for the 3D tilt (components/MotionRoot.tsx). */
 .tilt-glare { background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 244, 222, .22), transparent 60%); mix-blend-mode: soft-light; }
 @media (prefers-reduced-motion: reduce) { .tilt-glare { display: none; } }
+
+/* Two-handle range slider (components/ui/RangeSlider.tsx): two native inputs share one track. */
+.vr-range input[type="range"] {
+  position: absolute; inset: 0; width: 100%; margin: 0; background: transparent;
+  pointer-events: none; -webkit-appearance: none; appearance: none;
+}
+.vr-range input[type="range"]::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+.vr-range input[type="range"]::-moz-range-track { background: transparent; }
+.vr-range input[type="range"]::-webkit-slider-thumb {
+  pointer-events: auto; -webkit-appearance: none; appearance: none; margin-top: 1px;
+  width: 18px; height: 18px; border-radius: 50%; background: #f4efe7; border: 2px solid #c49b5b;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: grab;
+}
+.vr-range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #f4efe7;
+  border: 2px solid #c49b5b; cursor: grab;
+}
+.vr-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid #c49b5b; outline-offset: 2px; }

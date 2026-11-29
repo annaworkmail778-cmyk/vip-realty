@@ -39,6 +39,14 @@ export const en: Dictionary = {
   },
 
   filters: {
+    allArmenia: "All of Armenia",
+    priceUsd: "Price, $",
+    perMonth: " / mo",
+    more: "More filters",
+    fewer: "Fewer filters",
+    area: "Area",
+    floor: "Floor",
+    any: "Any",
     location: "Location",
     propertyType: "Property type",
     price: "Price",

@@ -86,7 +86,7 @@ function IntentLoop({ poster, video, active }: {
   );
 }
 
-export function PropertySearch({ districts }: { districts: DistrictOption[] }) {
+export function PropertySearch({ districts, cities = [] }: { districts: DistrictOption[]; cities?: DistrictOption[] }) {
   // The intent frame and the per-option strip are alternatives, not both: only
   // the one actually on screen is allowed to load its clip.
   const dict = useDict();
@@ -221,7 +221,7 @@ export function PropertySearch({ districts }: { districts: DistrictOption[] }) {
             router.push(`/properties${filtersToQuery(filters, intent)}`);
           }}
         >
-          <PropertyFilters value={filters} onChange={setFilters} districts={districts} />
+          <PropertyFilters value={filters} onChange={setFilters} districts={districts} cities={cities} intent={intent} />
           <div className="mt-10 flex flex-wrap items-center justify-between gap-6 border-t border-ivory/12 pt-8">
             <p className="label text-ivory/40">
               {fill(searching[0] ?? "", { city: dict.brand.city })}

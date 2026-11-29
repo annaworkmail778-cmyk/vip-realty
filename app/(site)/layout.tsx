@@ -29,7 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       >
         {dict.nav.skipToContent}
       </a>
-      <Navbar districts={facets.districts} />
+      <Navbar districts={facets.districts} cities={facets.cities} />
       <main id="main">{children}</main>
       <Footer districts={facets.districts} />
       <FloatingContact />

@@ -7,7 +7,7 @@ import {
   type RoomFilter,
   type TypeFilter,
 } from "./taxonomy";
-import type { SearchIntent } from "./types";
+import type { BuildingType, SearchIntent } from "./types";
 
 /* ----------------------------------------------------------------------------
    The properties index URL contract, parsed and validated.
@@ -31,7 +31,21 @@ export interface ListingSearch {
   city: string | null;
   areaMin: number | null;
   areaMax: number | null;
+  /** Price range in US dollars (converted at the Central Bank rate); null = open end. */
+  priceMin: number | null;
+  priceMax: number | null;
+  roomsMin: number | null;
+  roomsMax: number | null;
+  floorMin: number | null;
+  floorMax: number | null;
+  building: BuildingType | null;
+  /** Yes-only filters: "with …". */
+  features: ListingFeatureFilter[];
 }
+
+export const FEATURE_FILTERS = ["new_building", "renovated", "furnished", "balcony", "elevator"] as const;
+export type ListingFeatureFilter = (typeof FEATURE_FILTERS)[number];
+export const BUILDING_FILTERS = ["stone", "panel", "monolith"] as const;
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -48,6 +62,13 @@ const area = (value: string | undefined) => {
   return n > 0 ? n : null;
 };
 
+/** A whole number within [0, max]; anything else is no filter. */
+const whole = (value: string | undefined, max: number) => {
+  if (value === undefined || !/^\d{1,9}$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 0 && n <= max ? n : null;
+};
+
 export function parseListingSearch(params: Params): ListingSearch {
   const intent = one(params.intent);
   const district = one(params.district)?.toLowerCase();
@@ -61,5 +82,15 @@ export function parseListingSearch(params: Params): ListingSearch {
     city: city && ID.test(city) ? city : null,
     areaMin: area(one(params.area_min)),
     areaMax: area(one(params.area_max)),
+    priceMin: whole(one(params.price_min), 1e9),
+    priceMax: whole(one(params.price_max), 1e9),
+    roomsMin: whole(one(params.rooms_min), 50),
+    roomsMax: whole(one(params.rooms_max), 50),
+    floorMin: whole(one(params.floor_min), 200),
+    floorMax: whole(one(params.floor_max), 200),
+    building: pick(one(params.building), [...BUILDING_FILTERS, "none"] as const, "none") === "none"
+      ? null : (one(params.building) as BuildingType),
+    features: (one(params.with) ?? "").split(",").filter((f): f is ListingFeatureFilter =>
+      (FEATURE_FILTERS as readonly string[]).includes(f)),
   };
 }

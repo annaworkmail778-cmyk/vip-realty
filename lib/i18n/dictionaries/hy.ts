@@ -63,6 +63,14 @@ export const hy = {
   },
 
   filters: {
+    allArmenia: "Ամբողջ Հայաստանը",
+    priceUsd: "Գին, $",
+    perMonth: " / ամիս",
+    more: "Լրացուցիչ ֆիլտրեր",
+    fewer: "Թաքցնել ֆիլտրերը",
+    area: "Մակերես",
+    floor: "Հարկ",
+    any: "Ցանկացած",
     location: "Տեղակայում",
     propertyType: "Գույքի տեսակ",
     price: "Գին",

@@ -167,12 +167,27 @@ export async function searchListings(search: ListingSearch): Promise<QueryResult
   // Rooms is what listings record. A listing that only states bedrooms still
   // qualifies when it has at least that many bedrooms (it then has at least as
   // many rooms). `min` is one of the fixed ROOM_OPTIONS ids, never free input.
-  if (search.rooms !== "any") {
+  if (search.rooms !== "any" && search.roomsMin === null) {
     const min = Number(search.rooms);
     query = query.or(`rooms.gte.${min},and(rooms.is.null,bedrooms.gte.${min})`);
   }
   if (search.areaMin !== null) query = query.gte("area_sqm", search.areaMin);
   if (search.areaMax !== null) query = query.lte("area_sqm", search.areaMax);
+
+  // Range filters. Prices are compared in dollars (price_usd), whatever the listing's currency.
+  if (search.priceMin !== null) query = query.gte("price_usd", search.priceMin);
+  if (search.priceMax !== null) query = query.lte("price_usd", search.priceMax);
+  if (search.roomsMin !== null) query = query.gte("rooms", search.roomsMin);
+  if (search.roomsMax !== null) query = query.lte("rooms", search.roomsMax);
+  if (search.floorMin !== null) query = query.gte("floor", search.floorMin);
+  if (search.floorMax !== null) query = query.lte("floor", search.floorMax);
+  if (search.building) query = query.eq("building_type", search.building);
+  for (const f of search.features) {
+    if (f === "new_building") query = query.eq("is_new_building", true);
+    if (f === "renovated") query = query.eq("is_renovated", true);
+    if (f === "furnished") query = query.eq("is_furnished", true);
+    if (f === "elevator") query = query.eq("has_elevator", true);
+  }
 
   const { data, error } = await query
     .order("featured", { ascending: false })
@@ -184,7 +199,15 @@ export async function searchListings(search: ListingSearch): Promise<QueryResult
     logFailure("search", error);
     return unavailable;
   }
-  return { ok: true, data: mapRows("search", data) };
+  const rows = mapRows("search", data);
+  // "with a balcony": open or closed (two columns — one OR per request is all PostgREST combines safely here)
+  const balcony = search.features.includes("balcony");
+  return {
+    ok: true,
+    data: balcony
+      ? rows.filter((l) => (l.details.openBalconies ?? 0) + (l.details.closedBalconies ?? 0) > 0 || l.featureCodes.includes("balcony"))
+      : rows,
+  };
 }
 
 /* ------------------------------------------------------------------ single */

@@ -23,7 +23,7 @@ type Tone = "dark" | "light";
    horizontally-scrolled sections where an IntersectionObserver would not.
 ---------------------------------------------------------------------------- */
 
-export function Navbar({ districts }: { districts: DistrictOption[] }) {
+export function Navbar({ districts, cities = [] }: { districts: DistrictOption[]; cities?: DistrictOption[] }) {
   const dict = useDict();
   const [scrolled, setScrolled] = useState(false);
   const [tone, setTone] = useState<Tone>("dark");
@@ -153,7 +153,7 @@ export function Navbar({ districts }: { districts: DistrictOption[] }) {
       </header>
 
       <MobileMenu open={menuOpen} onSearch={() => { setMenuOpen(false); setSearchOpen(true); }} />
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} districts={districts} />
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} districts={districts} cities={cities} />
     </>
   );
 }
@@ -216,8 +216,8 @@ function MobileMenu({ open, onSearch }: { open: boolean; onSearch: () => void })
 }
 
 function SearchOverlay({
-  open, onClose, districts,
-}: { open: boolean; onClose: () => void; districts: DistrictOption[] }) {
+  open, onClose, districts, cities,
+}: { open: boolean; onClose: () => void; districts: DistrictOption[]; cities: DistrictOption[] }) {
   const dict = useDict();
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const router = useRouter();
@@ -262,7 +262,7 @@ function SearchOverlay({
               onClose();
             }}
           >
-            <PropertyFilters value={filters} onChange={setFilters} districts={districts} />
+            <PropertyFilters value={filters} onChange={setFilters} districts={districts} cities={cities} />
             <button
               type="submit"
               className="label-lg group mt-8 inline-flex items-center gap-3 bg-ivory px-8 py-4 text-ink transition-colors duration-500 hover:bg-champagne"

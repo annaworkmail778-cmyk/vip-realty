@@ -32,12 +32,14 @@ export function PropertiesIndex({
   listings,
   unavailable,
   districts,
+  cities,
   initialFilters,
   initialIntent,
 }: {
   listings: Listing[];
   unavailable: boolean;
   districts: DistrictOption[];
+  cities: DistrictOption[];
   initialFilters: FilterState;
   initialIntent: SearchIntent | "all";
 }) {
@@ -62,7 +64,10 @@ export function PropertiesIndex({
             <button
               key={t.id}
               type="button"
-              onClick={() => { setIntent(t.id); sync(filters, t.id); }}
+              onClick={() => {
+                const next = { ...filters, priceMin: null, priceMax: null };
+                setIntent(t.id); setFilters(next); sync(next, t.id);
+              }}
               aria-pressed={intent === t.id}
               className={`label border-b pb-1.5 transition-colors duration-500 ${
                 intent === t.id
@@ -80,6 +85,9 @@ export function PropertiesIndex({
           tone="light"
           value={filters}
           districts={districts}
+          cities={cities}
+          intent={intent}
+          extended
           onChange={(next) => { setFilters(next); sync(next, intent); }}
         />
       </div>

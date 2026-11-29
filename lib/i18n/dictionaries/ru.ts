@@ -39,6 +39,14 @@ export const ru: Dictionary = {
   },
 
   filters: {
+    allArmenia: "Вся Армения",
+    priceUsd: "Цена, $",
+    perMonth: " / мес.",
+    more: "Дополнительные фильтры",
+    fewer: "Скрыть фильтры",
+    area: "Площадь",
+    floor: "Этаж",
+    any: "Любой",
     location: "Расположение",
     propertyType: "Тип недвижимости",
     price: "Цена",

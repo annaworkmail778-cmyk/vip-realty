@@ -50,7 +50,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      <PropertySearch districts={facets.districts} />
+      <PropertySearch districts={facets.districts} cities={facets.cities} />
       {/* Real inventory before the brand storytelling: a visitor should not have to
           scroll past several full-height sections to see a property. */}
       <LatestProperties listings={listings.slice(0, LATEST_LIMIT)} />
