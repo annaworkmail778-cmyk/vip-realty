@@ -53,6 +53,28 @@ export default async function AgentsPage() {
         )}
       </PageHeader>
 
+      {/* Step by step, for whoever adds the next agent. */}
+      <details open={agents.data.length < 3} className="mt-8 border border-champagne/30 bg-champagne/[0.04]">
+        <summary className="label cursor-pointer select-none px-5 py-4 text-champagne">{t("How to add a new agent — 5 steps")}</summary>
+        <ol className="space-y-3 border-t border-champagne/20 px-5 py-5 text-[0.9rem] leading-relaxed text-ivory/80">
+          {[
+            t("Add the agent to the WhatsApp listings group and ask them to write any message there (for example “Hello”)."),
+            t("Here, press “+ Add agent”: enter their name and the phone number to show on the website, and choose their message from the list — this links their WhatsApp. Save."),
+            t("Open the agent (“Edit”), find “Their Telegram” and press “Copy link”. Send the link to the agent on WhatsApp."),
+            t("The agent opens the link and presses Start in Telegram. Refresh this page: the Telegram column shows ✓."),
+            t("Send the agent the rules: post the listing with photos, end it with ❗❗❗❗, and answer the bot (Reply) if it asks for missing facts."),
+          ].map((step, i) => (
+            <li key={i} className="flex gap-4">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-champagne/50 text-champagne">{i + 1}</span>
+              <span className="pt-0.5">{step}</span>
+            </li>
+          ))}
+          <li className="pt-2 text-[0.82rem] text-ivory/50">
+            {t("Until steps 1–2 are done, listings from that person are ignored. Until steps 3–4 are done, the bot's questions about their listings come to the admin chat.")}
+          </li>
+        </ol>
+      </details>
+
       {!hasAgency ? (
         <div className="mt-8">
           <EmptyState>{t("Create an agency first — every agent belongs to one.")}</EmptyState>
