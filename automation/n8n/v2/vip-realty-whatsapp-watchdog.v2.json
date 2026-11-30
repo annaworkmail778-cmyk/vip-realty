@@ -1,0 +1,370 @@
+{
+  "name": "VIP Realty — WhatsApp watchdog",
+  "nodes": [
+    {
+      "id": "86d411be-7216-4694-83a4-576103abce18",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dc5f8bf5-c28f-4ab9-90ab-90580fa58932",
+      "name": "Last group message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/whatsapp_messages?select=received_at&order=received_at.desc&limit=1",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "0cc95655-6dc2-4cf8-ab58-b927d54c54eb",
+      "name": "Last message from other groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "url": "https://vqdxqqsvlkddgkzulaxv.supabase.co/rest/v1/automation_events?select=created_at&event_type=eq.whatsapp.message_unroutable&order=created_at.desc&limit=1",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "vDSxhxan97gJxabq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "f2c7437d-464d-4d0d-a937-0b111dcd5e37",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// WhatsApp watchdog. The Evolution link can stay \"open\" while no message arrives at all (seen 2026-11-30,\n// 14:01–16:56). The agency's number is in several busy groups, so during the day silence means a stuck link:\n// restart it once, warn the admin, and escalate if messages still do not come.\nconst QUIET_MIN = 90, ESCALATE_MIN = 45;\nconst st = $getWorkflowStaticData('global');\nconst now = Date.now();\nconst hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Yerevan' }).format(new Date()));\nconst t = (v) => { const d = v ? Date.parse(v) : NaN; return Number.isFinite(d) ? d : 0; };\nconst a = $('Last group message').first()?.json?.received_at;\nconst b = $('Last message from other groups').first()?.json?.created_at;\nconst last = Math.max(t(a), t(b));\nconst quiet = last ? Math.round((now - last) / 60000) : 9999;\nlet action = 'none';\nif (quiet < QUIET_MIN) {\n  if (st.restartedAt) action = 'recovered';\n  st.restartedAt = null; st.escalated = false;\n} else if (hour >= 9 && hour < 22) {\n  if (!st.restartedAt) { action = 'restart'; st.restartedAt = now; st.escalated = false; }\n  else if (!st.escalated && now - st.restartedAt > ESCALATE_MIN * 60000) { action = 'escalate'; st.escalated = true; }\n}\nreturn [{ json: { action, quiet_minutes: quiet } }];"
+      }
+    },
+    {
+      "id": "dc3ddb95-47df-4a63-9fcb-4f4ef14118a4",
+      "name": "What to do?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9d0d0c79-09a9-464c-80a5-19233b4bdad8",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "restart",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "restart"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "30ce942c-88e7-4aec-a8ce-6be7cb3c635f",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "escalate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "escalate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ff29d11e-9004-43e8-897a-23a9f9df6628",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "recovered",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recovered"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5333475a-914a-439c-97b7-078a18783fe6",
+      "name": "Restart WhatsApp link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        -160
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution:8080/instance/restart/vip-realty-whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VipEvoApiKey00001",
+          "name": "Evolution API key"
+        }
+      }
+    },
+    {
+      "id": "cd18313b-3973-4a82-8d49-c88c400584e0",
+      "name": "Telegram — restarted",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -160
+      ],
+      "webhookId": "b8d979cd-48f5-46d7-ad31-540c8946da97",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "__ADMIN_CHAT_ID__",
+        "text": "={{ '⚠️ <b>WhatsApp-ի կապը կախված էր</b>\\n' + $('Decide').first().json.quiet_minutes + ' րոպե ոչ մի նամակ չէր եկել։ Վերագործարկեցի կապը։\\nԵթե այս ընթացքում գործակալը հայտարարություն է ուղարկել, խնդրեք նորից ուղարկել։' }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      }
+    },
+    {
+      "id": "2453513e-a8fa-4c40-b82c-fde39f69135c",
+      "name": "Telegram — still silent",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "webhookId": "ac413669-4ffa-4b1f-a767-91640d2fb342",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "__ADMIN_CHAT_ID__",
+        "text": "={{ '❗ <b>WhatsApp-ը նամակներ չի ստանում</b> վերագործարկումից հետո էլ (' + $json.quiet_minutes + ' րոպե)։\\nՀեռախոսում ստուգեք WhatsApp → Կապված սարքեր։ Եթե սարքը չկա, պետք է նորից սկանավորել QR կոդը։' }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      }
+    },
+    {
+      "id": "2aa5c72c-5c80-44ae-8d83-5b59d943ef29",
+      "name": "Telegram — back",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        160
+      ],
+      "webhookId": "f2525843-e17b-4340-83a9-bdd30fb5499f",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "__ADMIN_CHAT_ID__",
+        "text": "✅ WhatsApp-ը նորից ստանում է նամակները։",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "MKFUC7fkNxjl4Rrt",
+          "name": "VIP Realty Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Last group message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last group message": {
+      "main": [
+        [
+          {
+            "node": "Last message from other groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last message from other groups": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "What to do?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What to do?": {
+      "main": [
+        [
+          {
+            "node": "Restart WhatsApp link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram — still silent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram — back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restart WhatsApp link": {
+      "main": [
+        [
+          {
+            "node": "Telegram — restarted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "id": "VipWaWatchdog0001",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Yerevan",
+    "errorWorkflow": "Tk8RuahlWBdY2ldD"
+  }
+}
