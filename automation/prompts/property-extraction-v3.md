@@ -42,8 +42,11 @@ OUTPUT RULES
 9. "languages": ISO 639-1 codes of the languages used in the messages (e.g. ["hy","en"]).
 10. "flags": up to 10 objects {"type": "<type>", "text": "<one short English sentence>"} for things a human must
    decide before this listing goes on the agency's website. [] when there is nothing. Types:
-   - "publish_restriction": the agent limits where or whether it may be advertised ("Տեղադրել միայն List.am-ում",
-     "только на List.am", "не выставлять", "конфиденциально", "չտեղադրել", "exclusive, do not post").
+   - "publish_restriction": the agent or the owner does not want it on the agency's website, or limits where it may be
+     advertised ("Կայքում պետք չի լինի", "կայքում չդնել", "կայք չտեղադրել", "չհրապարակել", "Տեղադրել միայն List.am-ում",
+     "не нужно на сайт", "не размещать на сайте", "только на List.am", "не выставлять", "конфиденциально",
+     "только для своих", "owner does not want it online", "exclusive, do not post"). Such a listing is kept off
+     the website automatically.
    - "price_change": the agent says the price changed ("Գինա փոխվել", "Գինը փոխվել է", "Изменения в цене",
      "новая цена") — the listing may be a repost of an earlier one.
    - "status_change": sold, rented, reserved, withdrawn ("վաճառված է", "продано", "сдано", "բրոնավորված").
