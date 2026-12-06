@@ -1,48 +1,11 @@
 {
-  "updatedAt": "2026-11-26T11:25:42.000Z",
+  "updatedAt": "2026-11-30T14:02:33.000Z",
   "createdAt": "2026-11-17T21:12:41.138Z",
   "id": "h4BUWcfKS4ZcuOiK",
   "name": "VIP Realty — Telegram admin bot",
   "description": null,
   "active": false,
   "isArchived": false,
-  "settings": {
-    "executionOrder": "v1",
-    "availableInMCP": true
-  },
-  "staticData": null,
-  "meta": null,
-  "nodeGroups": [],
-  "versionId": "debf948c-61b2-4c54-93d1-55e033bf5cff",
-  "activeVersionId": "debf948c-61b2-4c54-93d1-55e033bf5cff",
-  "versionCounter": 1,
-  "triggerCount": 1,
-  "sourceWorkflowId": null,
-  "tags": [],
-  "shared": [
-    {
-      "updatedAt": "2026-11-17T21:12:41.139Z",
-      "createdAt": "2026-11-17T21:12:41.139Z",
-      "role": "workflow:owner",
-      "workflowId": "h4BUWcfKS4ZcuOiK",
-      "projectId": "5MDuHayyk9FxgjOJ",
-      "project": {
-        "updatedAt": "2026-11-17T21:15:57.110Z",
-        "createdAt": "2026-11-17T21:12:04.533Z",
-        "id": "5MDuHayyk9FxgjOJ",
-        "name": "Khachik Khachik <bugzapofficial@gmail.com>",
-        "type": "personal",
-        "icon": null,
-        "description": null,
-        "customTelemetryTags": [],
-        "creatorId": "8688f188-9b9c-4dd3-9f6e-c389b6dd906d"
-      }
-    }
-  ],
-  "versionMetadata": {
-    "name": null,
-    "description": null
-  },
   "nodes": [
     {
       "parameters": {
@@ -989,7 +952,7 @@
         560
       ],
       "parameters": {
-        "jsCode": "const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst SITE = 'https://vip-realty.netlify.app';\nconst m = $('Parse update').first().json;\nconst read = $('Read reply').first().json;\nconst r = $json || {};\nconst list = (r.missing_labels || []).map((l) => '• ' + esc(l)).join('\\n');\nlet text, again = false, notifyAdmin = null, decision = null;\nif (r.outcome === 'published') {\n  text = `✅ <b>Շնորհակալություն, հայտարարությունը կայքում է</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n  if (m.sender !== 'admin') notifyAdmin = `✅ <b>Գործակալը լրացրեց տվյալները, հայտարարությունը ավտոմատ հրապարակվեց</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n} else if (r.outcome === 'still_missing' || r.outcome === 'unreadable' || r.outcome === 'invalid_value') {\n  text = (r.outcome === 'still_missing' && (r.applied || []).length ? '👍 Ստացանք։ ' : r.outcome === 'still_missing' ? '' : '🤔 Չկարողացանք կարդալ պատասխանը։ ')\n       + `<b>Դեռ պակասում է՝</b>\\n${list}\\n\\nՊատասխանեք (Reply) այս հաղորդագրությանը։`;\n  again = true;\n} else if (r.outcome === 'needs_decision') {\n  text = '👍 Ստացանք։ Հայտարարությունը կհրապարակվի ադմինի հաստատումից հետո։';\n  notifyAdmin = `❓ <b>Ձեր որոշումն է պետք</b>\\nԳործակալը լրացրեց տվյալները, բայց հաղորդագրության մեջ կա․\\n${(r.flags || []).map((f) => '• ' + esc(f.text)).join('\\n')}\\n\\nՀրապարակե՞լ կայքում։`;\n  decision = r.property_id || read.property_id;\n} else if (r.outcome === 'kept_private') {\n  text = '🔒 Ստացանք։ Հայտարարությունը պահվեց բազայում և կայքում չի հրապարակվի։';\n  notifyAdmin = `🔒 Գործակալի հայտարարությունը պահվեց բազայում առանց կայքում հրապարակելու (${(r.flags || []).map((f) => esc(f.text)).join('; ')})։ Եթե պետք է կայքում, սեղմեք ✅։`;\n  decision = r.property_id || read.property_id;\n} else if (r.outcome === 'repost') {\n  text = '👍 Ստացանք։ Այս գույքն արդեն կայքում է' + (r.price_changed ? ', գինը թարմացվեց։' : '։');\n  notifyAdmin = `🔄 Գործակալի պատասխանից պարզվեց, որ սա արդեն կայքում եղած գույք է․ ${SITE}/properties/${esc(r.original_slug)}` + (r.price_changed ? ' (գինը թարմացվեց)' : '') + '\\nԵթե ուրիշ գույք է, սեղմեք ✅։';\n  decision = r.property_id || read.property_id;\n} else if (r.outcome === 'needs_admin') {\n  text = '👍 Ստացանք։ Հայտարարությունը կստուգի ադմինը և կհրապարակի։';\n  notifyAdmin = `ℹ️ Գործակալը լրացրեց տվյալները, բայց ավտոմատ հրապարակումը կանգնեց (${esc((r.blockers || []).join(', '))})։\\n👁 ${SITE}/admin/properties/${esc(read.property_id)}`;\n} else if (r.outcome === 'skipped') {\n  text = 'ℹ️ Այս հայտարարությունն արդեն մշակված է։';\n} else {\n  text = '⚠️ Չհաջողվեց մշակել պատասխանը։ Փորձեք կրկին կամ կապվեք ադմինի հետ։';\n  again = true;\n}\nreturn [{ json: { text, again, notify_admin: notifyAdmin, decision_id: decision, chat_id: m.chat_id, reply_to: m.message_id, request_id: read.request_id } }];"
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst SITE = 'https://vip-realty.netlify.app';\nconst m = $('Parse update').first().json;\nconst read = $('Read reply').first().json;\nconst r = $json || {};\nconst list = (r.missing_labels || []).map((l) => '• ' + esc(l)).join('\\n');\nlet text, again = false, notifyAdmin = null, decision = null;\nif (r.outcome === 'published') {\n  text = `✅ <b>Շնորհակալություն, հայտարարությունը կայքում է</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n  if (m.sender !== 'admin') notifyAdmin = `✅ <b>Գործակալը լրացրեց տվյալները, հայտարարությունը ավտոմատ հրապարակվեց</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n} else if (r.outcome === 'completed') {\n  text = `✅ <b>Շնորհակալություն, հայտարարությունը թարմացվեց</b>\\n🌐 ${SITE}/properties/${esc(r.slug || read.slug)}`;\n} else if (r.outcome === 'still_missing' || r.outcome === 'unreadable' || r.outcome === 'invalid_value') {\n  text = (r.outcome === 'still_missing' && (r.applied || []).length ? '👍 Ստացանք։ ' : r.outcome === 'still_missing' ? '' : '🤔 Չկարողացանք կարդալ պատասխանը։ ')\n       + `<b>Դեռ պակասում է՝</b>\\n${list}\\n\\nՊատասխանեք (Reply) այս հաղորդագրությանը։`;\n  again = true;\n} else if (r.outcome === 'needs_decision') {\n  text = '👍 Ստացանք։ Հայտարարությունը կհրապարակվի ադմինի հաստատումից հետո։';\n  notifyAdmin = `❓ <b>Ձեր որոշումն է պետք</b>\\nԳործակալը լրացրեց տվյալները, բայց հաղորդագրության մեջ կա․\\n${(r.flags || []).map((f) => '• ' + esc(f.text)).join('\\n')}\\n\\nՀրապարակե՞լ կայքում։`;\n  decision = r.property_id || read.property_id;\n} else if (r.outcome === 'kept_private') {\n  text = '🔒 Ստացանք։ Հայտարարությունը պահվեց բազայում և կայքում չի հրապարակվի։';\n  notifyAdmin = `🔒 Գործակալի հայտարարությունը պահվեց բազայում առանց կայքում հրապարակելու (${(r.flags || []).map((f) => esc(f.text)).join('; ')})։ Եթե պետք է կայքում, սեղմեք ✅։`;\n  decision = r.property_id || read.property_id;\n} else if (r.outcome === 'repost') {\n  text = '👍 Ստացանք։ Այս գույքն արդեն կայքում է' + (r.price_changed ? ', գինը թարմացվեց։' : '։');\n  notifyAdmin = `🔄 Գործակալի պատասխանից պարզվեց, որ սա արդեն կայքում եղած գույք է․ ${SITE}/properties/${esc(r.original_slug)}` + (r.price_changed ? ' (գինը թարմացվեց)' : '') + '\\nԵթե ուրիշ գույք է, սեղմեք ✅։';\n  decision = r.property_id || read.property_id;\n} else if (r.outcome === 'needs_admin') {\n  text = '👍 Ստացանք։ Հայտարարությունը կստուգի ադմինը և կհրապարակի։';\n  notifyAdmin = `ℹ️ Գործակալը լրացրեց տվյալները, բայց ավտոմատ հրապարակումը կանգնեց (${esc((r.blockers || []).join(', '))})։\\n👁 ${SITE}/admin/properties/${esc(read.property_id)}`;\n} else if (r.outcome === 'skipped') {\n  text = 'ℹ️ Այս հայտարարությունն արդեն մշակված է։';\n} else {\n  text = '⚠️ Չհաջողվեց մշակել պատասխանը։ Փորձեք կրկին կամ կապվեք ադմինի հետ։';\n  again = true;\n}\nreturn [{ json: { text, again, notify_admin: notifyAdmin, decision_id: decision, chat_id: m.chat_id, reply_to: m.message_id, request_id: read.request_id } }];"
       }
     },
     {
@@ -1670,5 +1633,42 @@
         ]
       ]
     }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "versionId": "53c9ab90-d5f0-407f-9662-b8655c0234a1",
+  "activeVersionId": "53c9ab90-d5f0-407f-9662-b8655c0234a1",
+  "versionCounter": 2,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-11-17T21:12:41.139Z",
+      "createdAt": "2026-11-17T21:12:41.139Z",
+      "role": "workflow:owner",
+      "workflowId": "h4BUWcfKS4ZcuOiK",
+      "projectId": "5MDuHayyk9FxgjOJ",
+      "project": {
+        "updatedAt": "2026-11-17T21:15:57.110Z",
+        "createdAt": "2026-11-17T21:12:04.533Z",
+        "id": "5MDuHayyk9FxgjOJ",
+        "name": "Khachik Khachik <bugzapofficial@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "8688f188-9b9c-4dd3-9f6e-c389b6dd906d"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
   }
 }
