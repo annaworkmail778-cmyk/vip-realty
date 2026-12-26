@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import Image from "next/image";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { PropertyCard } from "@/components/PropertyCard";
@@ -9,6 +9,7 @@ import { ArrowLink } from "@/components/ui/ArrowLink";
 import { FactIcon } from "@/components/ui/FactIcons";
 import { fill } from "@/lib/i18n/fill";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { districtHref } from "@/lib/listings/areas";
 import type { Listing } from "@/lib/listings/types";
 
 /* ----------------------------------------------------------------------------
@@ -95,9 +96,9 @@ export async function PropertyDetail({
             {listing.districtLabel && (
               <>
                 <span className="mx-3 opacity-40">/</span>
-                {/* Only link when the district has a URL id the index can filter on. */}
+                {/* Only link when the district has a URL id: its own page, or the filtered index. */}
                 {listing.district ? (
-                  <Link href={`/properties?district=${listing.district}`} className="link-underline">
+                  <Link href={districtHref(listing.district)} className="link-underline">
                     {fmt.districtName(listing.districtLabel)}
                   </Link>
                 ) : (

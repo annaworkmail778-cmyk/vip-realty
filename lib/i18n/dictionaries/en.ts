@@ -410,6 +410,36 @@ export const en: Dictionary = {
     districtCount: "{district}, {count} properties",
   },
 
+  /** The district with its preposition case: "in Arabkir". Used by the district pages. */
+  districtsIn: {
+    kentron: "Kentron",
+    arabkir: "Arabkir",
+    davtashen: "Davtashen",
+    ajapnyak: "Ajapnyak",
+    avan: "Avan",
+    erebuni: "Erebuni",
+    "kanaker-zeytun": "Kanaker-Zeytun",
+    "malatia-sebastia": "Malatia-Sebastia",
+    "nor-nork": "Nor Nork",
+    "nork-marash": "Nork-Marash",
+    nubarashen: "Nubarashen",
+    shengavit: "Shengavit",
+  },
+
+  area: {
+    all: "Real estate in {districtIn}",
+    apartments: "Apartments in {districtIn}",
+    houses: "Houses in {districtIn}",
+    metaTitle: "{title}, Yerevan: prices and photos",
+    metaDescription: "{title}, Yerevan: {count}.{prices} Photos, size, floor and the agent's phone number.",
+    prices: " Sale prices: {from} – {to}.",
+    other: "Other districts",
+    types: "By type",
+    filter: "Search with filters",
+    everything: "All",
+    empty: "There are no listings here at the moment. Write to us and we will let you know when there are.",
+  },
+
   districts: {
     kentron: "Kentron",
     arabkir: "Arabkir",

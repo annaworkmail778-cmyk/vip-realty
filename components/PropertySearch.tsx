@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { localizeHref } from "@/lib/i18n/paths";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PropertyFilters, EMPTY_FILTERS, filtersToQuery, type FilterState } from "@/components/PropertyFilters";
 import { media } from "@/lib/media";
 import { DESKTOP, useMediaQuery, useReducedMotion } from "@/lib/motion";
-import { useDict } from "@/components/site/LocaleProvider";
+import { useDict, useLocale } from "@/components/site/LocaleProvider";
 import { fill } from "@/lib/i18n/fill";
 import type { Dictionary } from "@/lib/i18n/types";
 import type { DistrictOption, SearchIntent as Intent } from "@/lib/listings/types";
@@ -90,6 +91,7 @@ export function PropertySearch({ districts, cities = [] }: { districts: District
   // The intent frame and the per-option strip are alternatives, not both: only
   // the one actually on screen is allowed to load its clip.
   const dict = useDict();
+  const { locale } = useLocale();
   const isDesktop = useMediaQuery(DESKTOP);
   const [intent, setIntent] = useState<Intent>("buy");
   const [hovered, setHovered] = useState<Intent | null>(null);
@@ -218,7 +220,7 @@ export function PropertySearch({ districts, cities = [] }: { districts: District
           className="mt-16 lg:mt-24"
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(`/properties${filtersToQuery(filters, intent)}`);
+            router.push(localizeHref(locale, `/properties${filtersToQuery(filters, intent)}`));
           }}
         >
           <PropertyFilters value={filters} onChange={setFilters} districts={districts} cities={cities} intent={intent} />

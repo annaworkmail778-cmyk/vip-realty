@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/components/site/useSitePath";
 import { useSiteProfile } from "@/components/site/SiteProfileProvider";
 import { useDict } from "@/components/site/LocaleProvider";
 import { PhoneGlyph, ViberGlyph, WhatsAppGlyph } from "@/components/ui/ContactIcons";
@@ -19,7 +19,7 @@ import { telHref, viberUrl, whatsappUrl } from "@/lib/site/profile";
 export function FloatingContact() {
   const profile = useSiteProfile();
   const dict = useDict();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
 

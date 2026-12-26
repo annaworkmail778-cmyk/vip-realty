@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "@/components/site/LocaleLink";
+import { useRouter } from "next/navigation";
+import { useSitePath } from "@/components/site/useSitePath";
+import { localizeHref } from "@/lib/i18n/paths";
 import { Logo } from "@/components/ui/Logo";
 import { PropertyFilters, EMPTY_FILTERS, filtersToQuery, type FilterState } from "@/components/PropertyFilters";
 import { site } from "@/lib/site";
 import { useSiteProfile } from "@/components/site/SiteProfileProvider";
-import { useDict } from "@/components/site/LocaleProvider";
+import { useDict, useLocale } from "@/components/site/LocaleProvider";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { formatPhone, telHref, telLink } from "@/lib/site/profile";
 import type { DistrictOption } from "@/lib/listings/types";
@@ -29,7 +31,7 @@ export function Navbar({ districts, cities = [] }: { districts: DistrictOption[]
   const [tone, setTone] = useState<Tone>("dark");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const frame = useRef(0);
 
   const sample = useCallback(() => {
@@ -219,6 +221,7 @@ function SearchOverlay({
   open, onClose, districts, cities,
 }: { open: boolean; onClose: () => void; districts: DistrictOption[]; cities: DistrictOption[] }) {
   const dict = useDict();
+  const { locale } = useLocale();
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const router = useRouter();
 
@@ -258,7 +261,7 @@ function SearchOverlay({
             className="mt-10"
             onSubmit={(e) => {
               e.preventDefault();
-              router.push(`/properties${filtersToQuery(filters)}`);
+              router.push(localizeHref(locale, `/properties${filtersToQuery(filters)}`));
               onClose();
             }}
           >

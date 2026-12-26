@@ -410,6 +410,36 @@ export const ru: Dictionary = {
     districtCount: "{district}, объектов: {count}",
   },
 
+  /** The district with its preposition case: "in Arabkir". Used by the district pages. */
+  districtsIn: {
+    kentron: "Кентроне",
+    arabkir: "Арабкире",
+    davtashen: "Давташене",
+    ajapnyak: "Аджапняке",
+    avan: "Аване",
+    erebuni: "Эребуни",
+    "kanaker-zeytun": "Канакер-Зейтуне",
+    "malatia-sebastia": "Малатии-Себастии",
+    "nor-nork": "Нор-Норке",
+    "nork-marash": "Норк-Мараше",
+    nubarashen: "Нубарашене",
+    shengavit: "Шенгавите",
+  },
+
+  area: {
+    all: "Недвижимость в {districtIn}",
+    apartments: "Квартиры в {districtIn}",
+    houses: "Дома в {districtIn}",
+    metaTitle: "{title}, Ереван: цены и фотографии",
+    metaDescription: "{title}, Ереван: {count}.{prices} Фотографии, площадь, этаж и телефон агента.",
+    prices: " Цены на продажу: {from} – {to}.",
+    other: "Другие районы",
+    types: "По типу",
+    filter: "Искать с фильтрами",
+    everything: "Все",
+    empty: "Сейчас здесь нет объявлений. Напишите нам, и мы сообщим, когда они появятся.",
+  },
+
   districts: {
     kentron: "Кентрон",
     arabkir: "Арабкир",

@@ -60,7 +60,7 @@ export const viewport: Viewport = {
    app/(site)/layout.tsx so /admin can render without them. */
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [profile, { locale, dict }] = await Promise.all([getSiteProfile(), getDictionary()]);
-  // The locale is resolved from the cookie on the server, so the first byte of
+  // The locale is resolved from the address on the server, so the first byte of
   // HTML is already in the right language and carries the right `lang`.
   for (const href of PRELOAD_FONTS[locale]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 

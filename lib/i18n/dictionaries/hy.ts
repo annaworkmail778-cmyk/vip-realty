@@ -465,6 +465,36 @@ export const hy = {
 
   /** The twelve Yerevan districts (lib/listings/places.ts). Ids are frozen; only
    *  these display labels change. The first five are also drawn on the map. */
+  /** The district with its preposition case: "in Arabkir". Used by the district pages. */
+  districtsIn: {
+    kentron: "Կենտրոնում",
+    arabkir: "Արաբկիրում",
+    davtashen: "Դավթաշենում",
+    ajapnyak: "Աջափնյակում",
+    avan: "Ավանում",
+    erebuni: "Էրեբունիում",
+    "kanaker-zeytun": "Քանաքեռ-Զեյթունում",
+    "malatia-sebastia": "Մալաթիա-Սեբաստիայում",
+    "nor-nork": "Նոր Նորքում",
+    "nork-marash": "Նորք-Մարաշում",
+    nubarashen: "Նուբարաշենում",
+    shengavit: "Շենգավիթում",
+  },
+
+  area: {
+    all: "Անշարժ գույք {districtIn}",
+    apartments: "Բնակարաններ {districtIn}",
+    houses: "Առանձնատներ {districtIn}",
+    metaTitle: "{title}, Երևան. գներ և լուսանկարներ",
+    metaDescription: "{title}, Երևան. {count}։{prices} Լուսանկարներ, մակերես, հարկ և գործակալի հեռախոսահամար։",
+    prices: " Վաճառքի գները՝ {from} – {to}։",
+    other: "Այլ համայնքներ",
+    types: "Ըստ տեսակի",
+    filter: "Որոնել ֆիլտրերով",
+    everything: "Բոլորը",
+    empty: "Այս պահին այստեղ հայտարարություն չկա։ Գրեք մեզ, և կտեղեկացնենք, երբ լինի։",
+  },
+
   districts: {
     kentron: "Կենտրոն",
     arabkir: "Արաբկիր",

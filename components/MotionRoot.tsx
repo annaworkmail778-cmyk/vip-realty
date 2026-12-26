@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/components/site/useSitePath";
 import { gsap, ScrollTrigger, prefersReducedMotion } from "@/lib/motion";
 
 /* ----------------------------------------------------------------------------
@@ -20,7 +20,7 @@ const TO: Record<string, gsap.TweenVars> = {
 };
 
 export function MotionRoot() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const fromHistory = useRef(false);
 
   /* Back/forward keeps the browser's own scroll restoration; every other route change starts at the top.

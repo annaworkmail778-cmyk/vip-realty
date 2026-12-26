@@ -5,6 +5,7 @@ import { supabasePublic } from "@/lib/supabase/public";
 import { LISTING_COLUMNS, districtUrlId, mapListing, typesForCategory } from "./mappers";
 import { cityIdOf } from "./places";
 import { CATEGORY_TYPES, PRICE_BANDS, placeId } from "./taxonomy";
+import { countByDistrict, type DistrictCounts } from "./areas";
 import type { ListingSearch } from "./filters";
 import type { Category, CategoryCounts, DistrictOption, Listing, ListingFacets } from "./types";
 
@@ -340,3 +341,16 @@ export async function getCategoryCounts(): Promise<QueryResult<CategoryCounts>> 
   }
   return { ok: true, data: counts };
 }
+
+/** Published listings per known Yerevan district and collection, for the district pages and the sitemap. */
+export const getDistrictCounts = cache(async (): Promise<QueryResult<DistrictCounts>> => {
+  const client = await db();
+  if (!client) return unconfigured;
+
+  const { data, error } = await client.from(VIEW).select("district, property_type").limit(5000);
+  if (error) {
+    logFailure("district counts", error);
+    return unavailable;
+  }
+  return { ok: true, data: countByDistrict((data ?? []) as { district: string | null; property_type: string | null }[]) };
+});

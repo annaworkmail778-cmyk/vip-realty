@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import type { ReactNode } from "react";
 
 const base =

@@ -1,13 +1,13 @@
 "use client";
 
 import { useLocale } from "@/components/site/LocaleProvider";
-import { setLocale } from "@/lib/i18n/actions";
+import { LocaleForm } from "@/components/site/LocaleForm";
 import { LOCALES, LOCALE_NAMES, LOCALE_SHORT } from "@/lib/i18n/config";
 
 /* ----------------------------------------------------------------------------
    Language switcher for the navigation.
 
-   A <form> posting to the same Server Action the first-visit gate uses, so the
+   The same form the first-visit gate uses (LocaleForm), so the
    behaviour is identical and it degrades without JavaScript. Colour is inherited
    from the navigation (`currentColor` plus opacity), so it is correct on both the
    dark and the light navbar tones without knowing which one it is in.
@@ -25,8 +25,7 @@ export function LanguageSwitcher({
   const stacked = size === "stacked";
 
   return (
-    <form
-      action={setLocale}
+    <LocaleForm
       aria-label={dict.locale.change}
       /* Wraps so the three endonyms cannot force horizontal overflow on a narrow
          phone — Armenian and Russian names are considerably wider than "EN". */
@@ -52,6 +51,6 @@ export function LanguageSwitcher({
           </button>
         );
       })}
-    </form>
+    </LocaleForm>
   );
 }

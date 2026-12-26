@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import { ArrowLink } from "@/components/ui/ArrowLink";
 import { positionLabel } from "@/lib/listings/format";
 import { useDict, useFormat } from "@/components/site/LocaleProvider";

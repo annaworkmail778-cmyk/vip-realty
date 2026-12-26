@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { gsap, useGsap, DESKTOP } from "@/lib/motion";
 import { media } from "@/lib/media";

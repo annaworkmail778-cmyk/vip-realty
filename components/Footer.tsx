@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
+import { districtHref } from "@/lib/listings/areas";
 import { Logo } from "@/components/ui/Logo";
 import { site } from "@/lib/site";
 import { getSiteProfile } from "@/lib/site/profile.server";
@@ -89,7 +90,7 @@ export async function Footer({ districts }: { districts: DistrictOption[] }) {
             <ul className="mt-5 space-y-2.5">
               {districts.map((d) => (
                 <li key={d.id}>
-                  <Link href={`/properties?district=${d.id}`} className="label link-underline text-ivory/75 hover:text-ivory">
+                  <Link href={districtHref(d.id)} className="label link-underline text-ivory/75 hover:text-ivory">
                     {fmt.districtName(d.label)}
                   </Link>
                 </li>

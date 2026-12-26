@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import { useDict, useFormat } from "@/components/site/LocaleProvider";
 import type { Listing } from "@/lib/listings/types";
 

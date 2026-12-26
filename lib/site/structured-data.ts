@@ -1,4 +1,8 @@
 import type { SiteProfile } from "./profile";
+import { localizeHref } from "@/lib/i18n/paths";
+import { HTML_LANG, type Locale } from "@/lib/i18n/config";
+import { districtHref } from "@/lib/listings/areas";
+import { districtIdOf } from "@/lib/listings/places";
 import type { Format } from "@/lib/listings/format";
 import type { Listing, PropertyTypeCode } from "@/lib/listings/types";
 
@@ -49,15 +53,45 @@ export function agencyJsonLd(profile: SiteProfile, origin: string, sameAs: strin
   };
 }
 
+const breadcrumbs = (items: { name: string; url?: string }[]): Json => ({
+  "@type": "BreadcrumbList",
+  itemListElement: items.map((x, i) => ({
+    "@type": "ListItem", position: i + 1, name: x.name, ...(x.url ? { item: x.url } : {}),
+  })),
+});
+
+/** A list page: where it is in the site and which listings it shows. */
+export function collectionJsonLd(
+  { url, name, description, locale, trail, listingUrls }: {
+    url: string; name: string; description: string; locale: Locale; trail: { name: string; url?: string }[]; listingUrls: string[];
+  },
+): Json {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage", "@id": url, url, name, description, inLanguage: HTML_LANG[locale],
+        mainEntity: {
+          "@type": "ItemList", numberOfItems: listingUrls.length,
+          itemListElement: listingUrls.map((u, i) => ({ "@type": "ListItem", position: i + 1, url: u })),
+        },
+      },
+      breadcrumbs(trail),
+    ],
+  };
+}
+
 /** One published listing and its place in the site, for the property page. */
 export function listingJsonLd(
   listing: Listing,
   fmt: Pick<Format, "title" | "districtName" | "cityName">,
-  { origin, description, labels, brandName }: {
-    origin: string; description: string; labels: { home: string; index: string }; brandName: string;
+  { origin, locale, description, labels, brandName }: {
+    origin: string; locale: Locale; description: string; labels: { home: string; index: string }; brandName: string;
   },
 ): Json {
-  const url = `${origin}/properties/${listing.slug}`;
+  const at = (path: string) => `${origin}${localizeHref(locale, path)}`;
+  const url = at(`/properties/${listing.slug}`);
+  const district = districtIdOf(listing.districtLabel);
   const name = fmt.title(listing);
   const images = listing.media.images.length ? listing.media.images : listing.media.cover ? [listing.media.cover] : [];
   const size = listing.area ?? listing.landArea;
@@ -72,6 +106,7 @@ export function listingJsonLd(
         url,
         name,
         description,
+        inLanguage: HTML_LANG[locale],
         ...(listing.publishedAt ? { datePosted: listing.publishedAt } : {}),
         ...(images.length ? { image: images.slice(0, 10).map((i) => i.url) } : {}),
         mainEntity: {
@@ -99,14 +134,12 @@ export function listingJsonLd(
           seller: { "@type": "RealEstateAgent", "@id": `${origin}/#agency`, name: brandName },
         },
       },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: labels.home, item: `${origin}/` },
-          { "@type": "ListItem", position: 2, name: labels.index, item: `${origin}/properties` },
-          { "@type": "ListItem", position: 3, name },
-        ],
-      },
+      breadcrumbs([
+        { name: labels.home, url: at("/") },
+        { name: labels.index, url: at("/properties") },
+        ...(district ? [{ name: fmt.districtName(listing.districtLabel!), url: at(districtHref(district)) }] : []),
+        { name },
+      ]),
     ],
   };
 }

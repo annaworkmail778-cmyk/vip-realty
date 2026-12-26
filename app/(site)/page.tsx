@@ -9,6 +9,7 @@ import { AboutSection } from "@/components/AboutSection";
 import { FaithSection } from "@/components/FaithSection";
 import { PropertyMap } from "@/components/PropertyMap";
 import { FeaturedProperty } from "@/components/FeaturedProperty";
+import { getLocale } from "@/lib/i18n/get-dictionary";
 import { getSiteProfile } from "@/lib/site/profile.server";
 import { JsonLd } from "@/components/site/JsonLd";
 import { agencyJsonLd } from "@/lib/site/structured-data";
@@ -25,8 +26,8 @@ import {
 
 /* Title, description and Open Graph come from the root layout; only the
    canonical address is page-specific. */
-export function generateMetadata(): Metadata {
-  return canonical("/");
+export async function generateMetadata(): Promise<Metadata> {
+  return canonical("/", (await getLocale()).locale);
 }
 
 /** How many listings the map section shows; the index has the full set. */

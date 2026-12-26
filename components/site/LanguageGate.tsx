@@ -1,4 +1,4 @@
-import { setLocale } from "@/lib/i18n/actions";
+import { LocaleForm } from "@/components/site/LocaleForm";
 import { LOCALES, LOCALE_NAMES } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/types";
 
@@ -10,8 +10,8 @@ import type { Dictionary } from "@/lib/i18n/types";
    no flash, no layout shift, no hydration mismatch. Once a language is chosen the
    cookie exists and this never renders again.
 
-   It is a plain <form> posting to a Server Action, so it also works before (and
-   without) JavaScript — there is no client component here at all.
+   LocaleForm falls back to a Server Action, so it also works before (and
+   without) JavaScript.
 ---------------------------------------------------------------------------- */
 
 export function LanguageGate({ dict, brand }: { dict: Dictionary; brand: string }) {
@@ -51,7 +51,7 @@ export function LanguageGate({ dict, brand }: { dict: Dictionary; brand: string 
           ))}
         </div>
 
-        <form action={setLocale} className="mt-[clamp(2.5rem,7vh,4.5rem)]">
+        <LocaleForm className="mt-[clamp(2.5rem,7vh,4.5rem)]">
           <ul className="border-t border-ivory/12">
             {LOCALES.map((locale) => (
               <li key={locale}>
@@ -72,7 +72,7 @@ export function LanguageGate({ dict, brand }: { dict: Dictionary; brand: string 
               </li>
             ))}
           </ul>
-        </form>
+        </LocaleForm>
       </div>
 
       <div className="shell pb-[clamp(2rem,6vh,3.5rem)] pt-10">

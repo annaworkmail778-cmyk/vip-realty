@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import { useSiteProfile } from "@/components/site/SiteProfileProvider";
 import { useDict } from "@/components/site/LocaleProvider";
 import { brandLockup } from "@/lib/site/profile";

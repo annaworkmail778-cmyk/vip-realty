@@ -1,10 +1,9 @@
 /* ----------------------------------------------------------------------------
    Locale configuration.
 
-   URLs are locale-independent: `/`, `/properties` and `/properties/[slug]` are
-   the same in every language, and the active locale is carried by a cookie the
-   server reads before it renders. Nothing about a listing's address changes when
-   the language does, so links shared by a broker keep working exactly as before.
+   Every page has one address per language: Armenian has none in front ("/properties"),
+   Russian and English have "/ru" and "/en" (lib/i18n/paths.ts, proxy.ts). The cookie
+   remembers the visitor's choice, so an unprefixed link shared by a broker opens in it.
 
    Client-safe: constants and types only.
 ---------------------------------------------------------------------------- */
@@ -37,6 +36,9 @@ export const LOCALE_SHORT: Record<Locale, string> = {
   ru: "RU",
   en: "EN",
 };
+
+/** Language codes for search engines (hreflang). */
+export const HREFLANG: Record<Locale, string> = { hy: "hy", ru: "ru", en: "en" };
 
 /** The `lang` attribute written on <html>. */
 export const HTML_LANG: Record<Locale, string> = {

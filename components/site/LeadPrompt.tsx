@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/components/site/useSitePath";
 import { useSiteProfile } from "@/components/site/SiteProfileProvider";
 import { useDict } from "@/components/site/LocaleProvider";
 import { PhoneGlyph, WhatsAppGlyph } from "@/components/ui/ContactIcons";
@@ -22,7 +22,7 @@ const QUIET_DAYS = 3;
 export function LeadPrompt() {
   const profile = useSiteProfile();
   const dict = useDict();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [shown, setShown] = useState(false);
   const eligible = pathname === "/" || pathname === "/properties";
 

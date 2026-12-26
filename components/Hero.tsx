@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/site/LocaleLink";
 import { ButtonLink } from "@/components/ui/ArrowLink";
 import { gsap, useGsap, useMediaQuery, useReducedMotion } from "@/lib/motion";
 import { media } from "@/lib/media";

@@ -1,8 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, isLocale } from "./config";
+import { PATH_HEADER, localizeHref, splitLocale } from "./paths";
 
 /* ----------------------------------------------------------------------------
    Sets the language and re-renders the site in it.
@@ -26,4 +28,8 @@ export async function setLocale(formData: FormData): Promise<void> {
 
   // Re-render every route under the root layout in the new language.
   revalidatePath("/", "layout");
+
+  // A public page continues at the same page's address in that language; the admin has one address.
+  const path = (await headers()).get(PATH_HEADER);
+  if (path) redirect(localizeHref(value, splitLocale(path).path));
 }

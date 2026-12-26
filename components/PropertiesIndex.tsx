@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { PropertyCard } from "@/components/PropertyCard";
 import { PropertyFilters, filtersToQuery, type FilterState } from "@/components/PropertyFilters";
 import { ArrowLink } from "@/components/ui/ArrowLink";
-import { useDict, useFormat } from "@/components/site/LocaleProvider";
+import { useDict, useFormat, useLocale } from "@/components/site/LocaleProvider";
+import { localizeHref } from "@/lib/i18n/paths";
 import type { DistrictOption, Listing, SearchIntent } from "@/lib/listings/types";
 
 const INTENT_TABS: { id: SearchIntent | "all"; key: "intentAll" | "intentBuy" | "intentRent" | "intentLand" }[] = [
@@ -49,10 +50,11 @@ export function PropertiesIndex({
   const [intent, setIntent] = useState<SearchIntent | "all">(initialIntent);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const { locale } = useLocale();
 
   const sync = (next: FilterState, nextIntent: SearchIntent | "all") => {
     startTransition(() => {
-      router.replace(`/properties${filtersToQuery(next, nextIntent)}`, { scroll: false });
+      router.replace(localizeHref(locale, `/properties${filtersToQuery(next, nextIntent)}`), { scroll: false });
     });
   };
 

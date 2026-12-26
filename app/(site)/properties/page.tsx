@@ -11,11 +11,11 @@ import { PRICE_BANDS } from "@/lib/listings/taxonomy";
    The route was already rendered per request, so this changes no caching. Every
    filtered view canonicalises to the unfiltered index. */
 export async function generateMetadata(): Promise<Metadata> {
-  const { dict } = await getDictionary();
+  const { dict, locale } = await getDictionary();
   return {
     title: dict.page.indexMetaTitle,
     description: dict.page.indexMetaDescription,
-    ...canonical("/properties"),
+    ...canonical("/properties", locale),
   };
 }
 

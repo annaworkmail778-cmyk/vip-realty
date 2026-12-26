@@ -31,7 +31,7 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const { dict, fmt } = await getDictionary();
+  const { dict, fmt, locale } = await getDictionary();
   let listing;
   try {
     listing = await load(slug);
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     openGraph: listing.media.cover
       ? { title, description, images: [{ url: listing.media.cover.url, alt: listing.media.cover.alt || title }] }
       : undefined,
-    ...canonical(`/properties/${listing.slug}`),
+    ...canonical(`/properties/${listing.slug}`, locale),
   };
 }
 
@@ -62,7 +62,7 @@ export default async function PropertyPage({ params }: Params) {
   const listing = await load(slug);
   if (!listing) notFound();
 
-  const [related, { dict, fmt }, profile] = await Promise.all([listRelatedListings(listing), getDictionary(), getSiteProfile()]);
+  const [related, { dict, fmt, locale }, profile] = await Promise.all([listRelatedListings(listing), getDictionary(), getSiteProfile()]);
   const origin = siteOrigin();
 
   return (
@@ -70,6 +70,7 @@ export default async function PropertyPage({ params }: Params) {
       {origin && (
         <JsonLd data={listingJsonLd(listing, fmt, {
           origin,
+          locale,
           description: fmt.metaDescription(listing),
           labels: { home: dict.page.home, index: dict.property.breadcrumb },
           brandName: profile.brandName,
