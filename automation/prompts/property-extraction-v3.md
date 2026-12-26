@@ -74,6 +74,9 @@ FIELDS (canonical values)
 - address          street address text exactly as given (keep original language); null if none.
 - latitude, longitude  numbers, only if written.
 - price            number without separators or currency symbol. "180k" -> 180000; "1.2 mln" -> 1200000.
+                   A note that the price changed ("Գինը փոխվել է", "цена изменилась") without a new number refers to
+                   the price written in the listing itself: use that price, status "explicit", no conflict.
+                   An approximate price ("մոտ 205 000 $", "около") is a stated price: use the number, status "explicit".
 - currency         "USD" ($, dollar, դոլար, доллар), "AMD" (֏, dram, դրամ, драм), "EUR" (€, euro, եվրո, евро),
                    "RUB" (₽, ruble, ռուբլի, рубль). Null if no currency is written.
 - price_negotiable true only if negotiable/torg/սակարկելի/торг is written; false only if "fixed price"/"без торга"
