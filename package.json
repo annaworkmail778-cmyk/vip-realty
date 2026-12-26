@@ -17,7 +17,8 @@
     "check:config:production": "node scripts/config/check-config.mjs --production --workflows --site",
     "smoke": "node scripts/smoke/smoke.mjs",
     "admin:hash-password": "node scripts/admin/hash-password.mjs",
-    "test:config": "node --test scripts/config/*.test.mjs",
+    "admin:totp-setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin/totp-setup.mjs",
+    "test:config": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/config/*.test.mjs scripts/admin/*.test.mjs",
     "test:listings": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/test/ts-hooks.mjs --test lib/listings/*.test.mjs lib/site/*.test.mjs",
     "test": "npm run test:media && npm run test:config && npm run test:listings"
   },

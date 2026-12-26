@@ -66,6 +66,7 @@ export const VARIABLES = [
   { name: "SUPABASE_SERVICE_ROLE_KEY", scope: "server-secret", required: true, purpose: "admin area (drafts, review, publish)" },
   { name: "ADMIN_SESSION_SECRET", scope: "server-secret", required: true, purpose: "signs admin sessions (32+ chars)" },
   { name: "ADMIN_PASSWORD_HASH", scope: "server-secret", required: "production", purpose: "scrypt hash of the admin password" },
+  { name: "ADMIN_TOTP_SECRET", scope: "server-secret", required: false, purpose: "second sign-in step (npm run admin:totp-setup)" },
   { name: "ADMIN_PASSWORD", scope: "server-secret", required: false, purpose: "plaintext admin password — local development only" },
   { name: "NEXT_PUBLIC_SITE_URL", scope: "public", required: "production", purpose: "canonical site URL (page metadata)" },
 ];
@@ -171,6 +172,9 @@ export function validateConfig(env, { production }) {
   }
   const hash = get("ADMIN_PASSWORD_HASH");
   if (hash && !SCRYPT_HASH.test(hash)) errors.push("ADMIN_PASSWORD_HASH is not a valid scrypt hash (use npm run admin:hash-password)");
+  const totp = get("ADMIN_TOTP_SECRET");
+  if (totp && !/^[A-Za-z2-7]{32,}$/.test(totp.replace(/[\s-]/g, ""))) errors.push("ADMIN_TOTP_SECRET is not a valid key — admin sign-in disabled (use npm run admin:totp-setup)");
+  if (production && !totp) warnings.push("ADMIN_TOTP_SECRET is not set — the admin is protected by the password only");
   if (production) {
     if (!hash) need("ADMIN_PASSWORD_HASH", "admin password hash; plaintext ADMIN_PASSWORD is not accepted in production");
     if (get("ADMIN_PASSWORD")) warnings.push("ADMIN_PASSWORD is set but ignored in production — remove the plaintext password");

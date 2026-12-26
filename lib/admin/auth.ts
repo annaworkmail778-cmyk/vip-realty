@@ -2,22 +2,24 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { verifyPassword } from "@/lib/admin/password";
-import { adminCredential, env, hasAdminAuth, isProduction } from "@/lib/env";
+import { verifyTotp } from "@/lib/admin/totp";
+import { adminCredential, env, hasAdminAuth, hasAdminTotp, isProduction } from "@/lib/env";
 
 /* ----------------------------------------------------------------------------
    Admin authentication (single shared admin credential).
 
    * Credential: ADMIN_PASSWORD_HASH (scrypt) — required in production; a
      plaintext ADMIN_PASSWORD is accepted only in local development.
+   * Second step: a code from an authenticator app when ADMIN_TOTP_SECRET is set.
    * Session: a signed, HttpOnly, SameSite=Lax cookie carrying only an issue
      time and a random nonce. `__Host-` prefixed and Secure in production.
      Absolute lifetime 12 h; future-dated tokens are refused.
    * The signing key is derived from ADMIN_SESSION_SECRET **and** a fingerprint
-     of the credential: rotating either the secret or the password invalidates
+     of the credential: changing the secret, the password or the second step invalidates
      every existing session (the documented "sign everyone out" procedure).
    * Fails closed: without a production-grade configuration nobody can sign in.
 
-   To move to per-user accounts later, replace `passwordMatches`,
+   To move to per-user accounts later, replace `credentialsMatch`,
    `issueSession` and `verifySession`; callers only use the helpers below.
 ---------------------------------------------------------------------------- */
 
@@ -27,7 +29,7 @@ const CLOCK_SKEW_MS = 60_000;
 
 function signingKey(): string {
   const credential = adminCredential();
-  const fingerprint = credential ? createHash("sha256").update(`${credential.kind}:${credential.value}`).digest("base64url") : "";
+  const fingerprint = credential ? createHash("sha256").update(`${credential.kind}:${credential.value}${env.adminTotpSecret ? `:${env.adminTotpSecret}` : ""}`).digest("base64url") : "";
   return `${env.adminSessionSecret ?? ""}|${fingerprint}`;
 }
 
@@ -68,6 +70,20 @@ export function passwordMatches(candidate: string): boolean {
   if (credential.kind === "hash") return verifyPassword(candidate, credential.value);
   // development only: hash both sides so the comparison is constant-time and length-independent
   return safeEqual(sign(`pw:${candidate}`), sign(`pw:${credential.value}`));
+}
+
+/* The newest code already used, so one seen over someone's shoulder cannot be used again. Kept in memory: a
+   separate server instance does not know it, but there the code still expires within a minute. */
+let lastTotpStep = -1;
+
+/** The password and, when it is set up, the authenticator code. The caller never learns which one was wrong. */
+export function credentialsMatch(password: string, code: string): boolean {
+  const passwordOk = passwordMatches(password);
+  if (!hasAdminTotp()) return passwordOk;
+  const step = verifyTotp(env.adminTotpSecret!, code, { after: lastTotpStep });
+  if (!passwordOk || step === null) return false;
+  lastTotpStep = step;
+  return true;
 }
 
 export const sessionCookieOptions = {

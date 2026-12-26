@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { isAdminAuthenticated } from "@/lib/admin/auth";
-import { hasAdminAuth } from "@/lib/env";
+import { hasAdminAuth, hasAdminTotp } from "@/lib/env";
 import { Logo } from "@/components/ui/Logo";
 import { getLocale } from "@/lib/i18n/get-dictionary";
 import { makeAdminT } from "@/lib/admin/i18n";
@@ -26,7 +26,7 @@ export default async function AdminLoginPage() {
         <h1 className="display-sm mt-3">{t("Sign in")}</h1>
 
         {hasAdminAuth() ? (
-          <LoginForm />
+          <LoginForm needsCode={hasAdminTotp()} />
         ) : (
           <div className="mt-8 border border-champagne/30 bg-champagne/5 p-5">
             <p className="label text-champagne">{t("Not configured")}</p>

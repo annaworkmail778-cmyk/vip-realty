@@ -19,6 +19,8 @@ export const ADMIN_STRINGS: Record<string, readonly [hy: string, ru: string]> = 
   "Signing in…": ["Մուտք…", "Вход…"],
   "Password": ["Գաղտնաբառ", "Пароль"],
   "Wrong password.": ["Սխալ գաղտնաբառ։", "Неверный пароль."],
+  "Wrong password or code.": ["Սխալ գաղտնաբառ կամ կոդ։", "Неверный пароль или код."],
+  "Code from the authenticator app": ["Հեռախոսի հավելվածի 6-նիշ կոդը", "Код из приложения-аутентификатора"],
   "Too many attempts. Wait a few minutes and try again.": ["Չափազանց շատ փորձեր։ Սպասեք մի քանի րոպե և նորից փորձեք։", "Слишком много попыток. Подождите несколько минут и попробуйте снова."],
   "Sign-in failed.": ["Մուտքը չհաջողվեց։", "Не удалось войти."],
   "Could not reach the server.": ["Սերվերի հետ կապ չկա։", "Нет связи с сервером."],

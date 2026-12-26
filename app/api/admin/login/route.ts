@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, issueSession, passwordMatches, sessionCookieOptions } from "@/lib/admin/auth";
+import { ADMIN_COOKIE, credentialsMatch, issueSession, sessionCookieOptions } from "@/lib/admin/auth";
 import { hasAdminAuth } from "@/lib/env";
 import { isCrossSite } from "@/lib/security/origin";
 import { clientKey, rateLimit } from "@/lib/security/rate-limit";
@@ -26,20 +26,21 @@ export async function POST(req: Request) {
   }
 
   const raw = await req.text().catch(() => "");
-  let password = "";
+  let password = "", code = "";
   if (raw.length > 0 && raw.length <= MAX_BODY_BYTES) {
     try {
-      const body = JSON.parse(raw) as { password?: unknown };
+      const body = JSON.parse(raw) as { password?: unknown; code?: unknown };
       if (typeof body?.password === "string") password = body.password;
+      if (typeof body?.code === "string") code = body.code;
     } catch {
       password = "";
     }
   }
 
-  if (!passwordMatches(password)) {
+  if (!credentialsMatch(password, code)) {
     // Nothing about the attempt is logged; a fixed delay slows guessing further.
     await new Promise((r) => setTimeout(r, FAILURE_DELAY_MS));
-    return json(401, { ok: false, error: "Incorrect password." });
+    return json(401, { ok: false, error: "Incorrect password or code." });
   }
 
   const res = json(200, { ok: true });

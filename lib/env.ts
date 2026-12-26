@@ -1,5 +1,6 @@
 import "server-only";
 import { parsePasswordHash } from "@/lib/admin/password";
+import { parseTotpSecret } from "@/lib/admin/totp";
 
 /* ----------------------------------------------------------------------------
    Server-side configuration.
@@ -35,6 +36,8 @@ export const env = {
   /** Plaintext admin password — local development only; ignored in production. */
   adminPassword: isProduction ? undefined : read("ADMIN_PASSWORD"),
   adminSessionSecret: read("ADMIN_SESSION_SECRET"),
+  /** Key of the second sign-in step (npm run admin:totp-setup). Unset: password only. */
+  adminTotpSecret: read("ADMIN_TOTP_SECRET"),
 };
 
 /** True when the service-role (admin) database client can be created. */
@@ -52,6 +55,11 @@ export function adminCredential(): { kind: "hash"; value: string } | { kind: "pl
   return null;
 }
 
+/** True when signing in also needs a code from the authenticator app. */
+export const hasAdminTotp = () => Boolean(env.adminTotpSecret);
+
 /** True when the admin panel can authenticate anyone (otherwise sign-in is refused: fail closed). */
 export const hasAdminAuth = () =>
-  Boolean(adminCredential() && env.adminSessionSecret && env.adminSessionSecret.length >= MIN_SESSION_SECRET);
+  Boolean(adminCredential() && env.adminSessionSecret && env.adminSessionSecret.length >= MIN_SESSION_SECRET
+    // a mistyped key must not silently switch the second step off
+    && (!env.adminTotpSecret || parseTotpSecret(env.adminTotpSecret)));

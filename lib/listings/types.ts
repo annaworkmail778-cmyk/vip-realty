@@ -122,7 +122,7 @@ export interface ListingDetails {
 
 export interface ListingAgent {
   name: string | null;
-  /** E.164, e.g. "+37494000000". */
+  /** E.164, e.g. "+374XXXXXXXX". */
   phone: string | null;
   /** Digits only, for wa.me / Viber links. */
   whatsapp: string | null;

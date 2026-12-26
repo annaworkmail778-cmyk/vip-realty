@@ -79,7 +79,7 @@
         240
       ],
       "parameters": {
-        "jsCode": "const TOKEN = '__HEALTH_WEBHOOK_TOKEN__';\nconst out = [];\nfor (const it of $input.all()) {\n  const hdr = it.json.headers || {};\n  if (hdr['x-vip-health-token'] !== TOKEN) continue;\n  const b = it.json.body || {};\n  const state = String(b.state || 'unknown').replace(/[^a-z_]/gi, '').slice(0, 30);\n  const text = state === 'open'\n    ? '✅ <b>WhatsApp-ը նորից միացված է</b>\\n\\nԽմբի հայտարարությունները կրկին ընդունվում են։'\n    : '🔴 <b>WhatsApp-ն անջատված է</b> (' + state + ')\\n\\nԽմբի հայտարարությունները հիմա չեն ստացվում։ Անհրաժեշտ է նորից միացնել WhatsApp-ը QR կոդով։' + (b.minutes ? '\\nԱնջատված է արդեն ' + Number(b.minutes) + ' րոպե։' : '');\n  out.push({ json: { text } });\n}\nreturn out;"
+        "jsCode": "const TOKEN = '__HEALTH_WEBHOOK_TOKEN__';\nconst out = [];\nfor (const it of $input.all()) {\n  const hdr = it.json.headers || {};\n  if (hdr['x-vip-health-token'] !== TOKEN) continue;\n  const b = it.json.body || {};\n  if (b.kind === 'backup') {\n    out.push({ json: { text: String(b.text || '').slice(0, 300).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') } });\n    continue;\n  }\n  const state = String(b.state || 'unknown').replace(/[^a-z_]/gi, '').slice(0, 30);\n  const text = state === 'open'\n    ? '✅ <b>WhatsApp-ը նորից միացված է</b>\\n\\nԽմբի հայտարարությունները կրկին ընդունվում են։'\n    : '🔴 <b>WhatsApp-ն անջատված է</b> (' + state + ')\\n\\nԽմբի հայտարարությունները հիմա չեն ստացվում։ Անհրաժեշտ է նորից միացնել WhatsApp-ը QR կոդով։' + (b.minutes ? '\\nԱնջատված է արդեն ' + Number(b.minutes) + ' րոպե։' : '');\n  out.push({ json: { text } });\n}\nreturn out;"
       }
     },
     {

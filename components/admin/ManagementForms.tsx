@@ -140,7 +140,7 @@ export function NewAgentForm({ agencies, senders }: { agencies: AgencyRow[]; sen
       <section className="space-y-5">
         <Field label={t("Name")} name="name" required maxLength={160} placeholder={t("e.g. Anna Petrosyan")}
                hint={t("Shown on the website next to their listings.")} />
-        <Field label={t("Phone shown on listings")} name="phone" required placeholder="+374 77 123456"
+        <Field label={t("Phone shown on listings")} name="phone" required placeholder="+374 XX XXXXXX"
                hint={t("Visitors call and WhatsApp this number from the agent's listings.")} />
         {active.length > 1 && (
           <label className="block">
