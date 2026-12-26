@@ -71,6 +71,9 @@ FIELDS (canonical values)
 - city             canonical English name (Yerevan, Gyumri, Dilijan, Abovyan, Tsaghkadzor, ...).
 - district         canonical English/Latin name as commonly used (Kentron, Arabkir, Ajapnyak, Avan, Davtashen,
                    Erebuni, Kanaker-Zeytun, Malatia-Sebastia, Nor Nork, Nork-Marash, Nubarashen, Shengavit ...).
+                   Nor Nork is divided into numbered massifs: "Նորքի 1-9 զանգված" (also "զանգ.", "զ", "Норкский массив")
+                   is always "Nor Nork", also when the agent writes only "Նորք" with a massif number.
+                   Use "Nork-Marash" only when the agent writes Նորք-Մարաշ / Նորք Մարաշ.
 - address          street address text exactly as given (keep original language); null if none.
 - latitude, longitude  numbers, only if written.
 - price            number without separators or currency symbol. "180k" -> 180000; "1.2 mln" -> 1200000.
