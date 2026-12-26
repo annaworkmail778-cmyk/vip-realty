@@ -101,6 +101,8 @@ export interface Format {
    *  any other one exactly as stored. `short` drops the place from a generated
    *  title, for tiles that show the place on their own line. */
   title(listing: TitleFields, options?: { short?: boolean }): string;
+  /** The listing page's search-result description: title, price and the known headline facts. */
+  metaDescription(listing: Listing): string;
   /** Alt text for the n-th (1-based) photo of a listing without a stored one. */
   imageAlt(name: string, index: number): string;
 }
@@ -320,6 +322,18 @@ export function createFormat(locale: Locale, dict: Dictionary): Format {
         ? `${cityName(listing.city)} · ${districtName(listing.districtLabel)}`
         : cityName(listing.city),
     title,
+    metaDescription(listing) {
+      const size = listing.area ?? listing.landArea;
+      const facts = [
+        size !== null ? `${number(size)} ${dict.units.area}` : null,
+        listing.floor !== null ? `${dict.property.floor.toLocaleLowerCase(tag)} ${this.floor(listing.floor)}` : null,
+        listing.details.renovated === true ? dict.details.renovated.toLocaleLowerCase(tag) : null,
+        listing.details.newBuilding === true ? dict.details.newBuilding.toLocaleLowerCase(tag) : null,
+      ].filter(Boolean);
+      return fill(dict.page.listingMetaDescription, {
+        title: title(listing), price: this.price(listing), facts: facts.join(", ") || dict.propertyTypes[listing.propertyType],
+      });
+    },
     imageAlt: (name, index) => fill(dict.gallery.imageAlt, { name, index }),
   };
 }

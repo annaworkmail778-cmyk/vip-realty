@@ -319,10 +319,13 @@ export const en: Dictionary = {
   page: {
     indexLabel: "The Index",
     indexTitle: "Select your next address.",
-    indexMetaTitle: "Properties",
-    indexMetaDescription: "Apartments, houses, land and commercial space in Yerevan.",
+    indexMetaTitle: "Real estate in Yerevan: apartments and houses for sale",
+    indexMetaDescription: "Apartments, houses, land and commercial space in Yerevan: prices, photos, and search by district, rooms and area.",
     notFoundMetaTitle: "Property not found",
-    siteDescription: "Find your place. Own your next chapter. Properties in {cityIn} selected for the way you want to live.",
+    siteTitle: "Real estate in Yerevan: apartments and houses",
+    listingMetaDescription: "{title}. {price}. {facts}. Photos and the agent's phone number.",
+    home: "Home",
+    siteDescription: "Apartments, houses and land for sale and rent in {cityIn}, with prices, photos and the agent's phone number.",
     ogDescription: "Properties in {cityIn} selected for the way you want to live.",
   },
 

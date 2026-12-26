@@ -10,7 +10,11 @@ import { FaithSection } from "@/components/FaithSection";
 import { PropertyMap } from "@/components/PropertyMap";
 import { FeaturedProperty } from "@/components/FeaturedProperty";
 import { getSiteProfile } from "@/lib/site/profile.server";
-import { canonical } from "@/lib/site/url";
+import { JsonLd } from "@/components/site/JsonLd";
+import { agencyJsonLd } from "@/lib/site/structured-data";
+import { canonical, siteOrigin } from "@/lib/site/url";
+import { site } from "@/lib/site";
+import { media } from "@/lib/media";
 import { FinalCTA } from "@/components/FinalCTA";
 import {
   getCategoryCounts,
@@ -44,11 +48,15 @@ export default async function HomePage() {
     getSiteProfile(),
   ]);
 
+  const origin = siteOrigin();
   const listings = recent.ok ? recent.data : [];
   const featuredListing = featured.ok ? featured.data[0] : undefined;
 
   return (
     <>
+      {origin && (
+        <JsonLd data={agencyJsonLd(profile, origin, site.social.flatMap((s) => (s.href ? [s.href] : [])), media.brand.og)} />
+      )}
       <Hero />
       <PropertySearch districts={facets.districts} cities={facets.cities} />
       {/* Real inventory before the brand storytelling: a visitor should not have to

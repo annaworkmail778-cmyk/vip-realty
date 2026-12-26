@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { PropertyDetail } from "@/components/PropertyDetail";
 import { getPublishedListing, listRelatedListings } from "@/lib/listings/queries";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { canonical } from "@/lib/site/url";
+import { JsonLd } from "@/components/site/JsonLd";
+import { getSiteProfile } from "@/lib/site/profile.server";
+import { listingJsonLd } from "@/lib/site/structured-data";
+import { canonical, siteOrigin } from "@/lib/site/url";
 
 /* ----------------------------------------------------------------------------
    Property detail, rendered per request from Supabase.
@@ -39,13 +42,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   // The display title: a system-generated one in the UI language, any other one
   // verbatim (fmt.title). Type, place and price follow the UI language.
-  const title = fmt.title(listing);
+  // Many listings share a type, a room count and a district; the size tells them apart in search results.
+  const size = listing.area ?? listing.landArea;
+  const title = [fmt.title(listing), size !== null ? fmt.area(size) : null].filter(Boolean).join(", ");
+  const description = fmt.metaDescription(listing);
   return {
     title,
-    description: `${fmt.type(listing)} · ${fmt.locationLine(listing)}. ${fmt.price(listing)}.`,
+    description,
     // Without a cover photo the site-wide Open Graph image (root layout) applies.
     openGraph: listing.media.cover
-      ? { title, images: [{ url: listing.media.cover.url, alt: listing.media.cover.alt || title }] }
+      ? { title, description, images: [{ url: listing.media.cover.url, alt: listing.media.cover.alt || title }] }
       : undefined,
     ...canonical(`/properties/${listing.slug}`),
   };
@@ -56,9 +62,20 @@ export default async function PropertyPage({ params }: Params) {
   const listing = await load(slug);
   if (!listing) notFound();
 
-  const related = await listRelatedListings(listing);
+  const [related, { dict, fmt }, profile] = await Promise.all([listRelatedListings(listing), getDictionary(), getSiteProfile()]);
+  const origin = siteOrigin();
 
   return (
-    <PropertyDetail listing={listing} related={related.ok ? related.data : []} />
+    <>
+      {origin && (
+        <JsonLd data={listingJsonLd(listing, fmt, {
+          origin,
+          description: fmt.metaDescription(listing),
+          labels: { home: dict.page.home, index: dict.property.breadcrumb },
+          brandName: profile.brandName,
+        })} />
+      )}
+      <PropertyDetail listing={listing} related={related.ok ? related.data : []} />
+    </>
   );
 }
